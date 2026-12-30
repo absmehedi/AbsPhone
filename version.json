@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 5,
-  "latestVersionName": "3.0",
-  "minVersionCode": 5,
+  "latestVersionCode": 6,
+  "latestVersionName": "3.1",
+  "minVersionCode": 6,
   "apkUrl": "https://github.com/absmehedi/AbsPhone/raw/main/AbsPhone.apk",
-  "changelog": "New app ID (com.absphone.app), automatic update check, Bluetooth calling, background operation setting, lock screen and proximity fixes, haptic feedback."
+  "changelog": "In-call mini bar: keep using the app during a call. Live call-quality signal bars. Smoother, consistent animations. Update check now shows its result. Developer links in About."
 }

@@ -1,0 +1,175 @@
+package com.example.sipdialer.data.preferences
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class ThemeMode(val label: String) { System("System default"), Light("Light"), Dark("Dark") }
+
+/** Premium accent colours. Default keeps the original Abs Phone look. */
+enum class AccentOption(val label: String, val light: Long, val dark: Long) {
+    Default("Blue (default)", 0xFF3E91FF, 0xFF5AA4FF),
+    Green("Green", 0xFF22A45D, 0xFF35C86B),
+    Purple("Purple", 0xFF7C5CE0, 0xFF9C84F2),
+    Orange("Orange", 0xFFF07C1B, 0xFFFF9A45),
+    Pink("Pink", 0xFFE0457B, 0xFFF06C98),
+    Teal("Teal", 0xFF0F9D98, 0xFF2CC2BC)
+}
+
+/** Premium launcher icons (activity-alias in the manifest). */
+enum class AppIconOption(val label: String, val alias: String) {
+    Default("Green (default)", ".LauncherDefault"),
+    Blue("Blue", ".LauncherBlue"),
+    Dark("Dark", ".LauncherDark")
+}
+
+enum class DtmfMethod(val label: String, val detail: String) {
+    Rfc2833("RFC 2833", "In-band RTP events (recommended)"),
+    SipInfo("SIP INFO", "Out-of-band SIP INFO messages")
+}
+
+data class AppSettings(
+    val themeMode: ThemeMode = ThemeMode.System,
+    val dynamicColor: Boolean = false,
+    val keypadTones: Boolean = true,
+    val keypadHaptics: Boolean = true,
+    val dtmfMethod: DtmfMethod = DtmfMethod.Rfc2833,
+    val echoCancellation: Boolean = true,
+    val recordingDisclosureAccepted: Boolean = false,
+    /** Keep the SIP connection alive in the background (foreground service). On by default, as in v2.1. */
+    val backgroundOperation: Boolean = true,
+    val favorites: Set<String> = emptySet(),
+    /** Premium: accent colour, launcher icon, custom ringtone (content URI; null = phone ringtone). */
+    val accent: AccentOption = AccentOption.Default,
+    val appIcon: AppIconOption = AppIconOption.Default,
+    val ringtoneUri: String? = null,
+    val ringtoneName: String? = null,
+    /** One-time notice before the first manual recording. */
+    val recNoticeShown: Boolean = false,
+    /** Premium speed dial: key '2'..'9' -> "name|number". */
+    val speedDial: Map<Char, String> = emptyMap()
+)
+
+/** App-wide, non-secret preferences, exposed as a [StateFlow] so the UI recomposes on change. */
+object AppPreferences {
+    private const val NAME = "abs_phone_prefs"
+    private var prefs: SharedPreferences? = null
+    private val _settings = MutableStateFlow(AppSettings())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+
+    fun init(context: Context) {
+        if (prefs != null) return
+        val p = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+        prefs = p
+        _settings.value = AppSettings(
+            themeMode = enumOr(p.getString("theme", null), ThemeMode.System),
+            dynamicColor = p.getBoolean("dynamic_color", false),
+            keypadTones = p.getBoolean("keypad_tones", true),
+            keypadHaptics = p.getBoolean("keypad_haptics", true),
+            dtmfMethod = enumOr(p.getString("dtmf", null), DtmfMethod.Rfc2833),
+            echoCancellation = p.getBoolean("echo_cancellation", true),
+            recordingDisclosureAccepted = p.getBoolean("rec_disclosure", false),
+            backgroundOperation = p.getBoolean("background_operation", true),
+            favorites = p.getStringSet("favorites", emptySet())?.toSet().orEmpty(),
+            accent = enumOr(p.getString("accent", null), AccentOption.Default),
+            appIcon = enumOr(p.getString("app_icon", null), AppIconOption.Default),
+            ringtoneUri = p.getString("ringtone_uri", null),
+            ringtoneName = p.getString("ringtone_name", null),
+            recNoticeShown = p.getBoolean("rec_notice_manual", false),
+            speedDial = ('2'..'9').mapNotNull { k -> p.getString("speed_$k", null)?.let { k to it } }.toMap()
+        )
+    }
+
+    private inline fun <reified E : Enum<E>> enumOr(v: String?, d: E): E =
+        runCatching { enumValueOf<E>(v ?: d.name) }.getOrDefault(d)
+
+    private fun edit(block: SharedPreferences.Editor.() -> Unit) {
+        prefs?.edit()?.apply { block(); apply() }
+    }
+
+    fun setThemeMode(m: ThemeMode) { edit { putString("theme", m.name) }; _settings.value = _settings.value.copy(themeMode = m) }
+    fun setDynamicColor(b: Boolean) { edit { putBoolean("dynamic_color", b) }; _settings.value = _settings.value.copy(dynamicColor = b) }
+    fun setKeypadTones(b: Boolean) { edit { putBoolean("keypad_tones", b) }; _settings.value = _settings.value.copy(keypadTones = b) }
+    fun setKeypadHaptics(b: Boolean) { edit { putBoolean("keypad_haptics", b) }; _settings.value = _settings.value.copy(keypadHaptics = b) }
+    fun setDtmfMethod(m: DtmfMethod) { edit { putString("dtmf", m.name) }; _settings.value = _settings.value.copy(dtmfMethod = m) }
+    fun setEchoCancellation(b: Boolean) { edit { putBoolean("echo_cancellation", b) }; _settings.value = _settings.value.copy(echoCancellation = b) }
+    fun acceptRecordingDisclosure() { edit { putBoolean("rec_disclosure", true) }; _settings.value = _settings.value.copy(recordingDisclosureAccepted = true) }
+
+    fun setBackgroundOperation(b: Boolean) { edit { putBoolean("background_operation", b) }; _settings.value = _settings.value.copy(backgroundOperation = b) }
+
+    /** Remembers which runtime permissions were already requested, so dialogs are never repeated needlessly. */
+    fun wasPermissionAsked(permission: String): Boolean = prefs?.getBoolean("asked_$permission", false) ?: false
+    fun markPermissionsAsked(permissions: Collection<String>) { edit { permissions.forEach { putBoolean("asked_$it", true) } } }
+
+    fun setAccent(a: AccentOption) { edit { putString("accent", a.name) }; _settings.value = _settings.value.copy(accent = a) }
+    fun setAppIcon(a: AppIconOption) { edit { putString("app_icon", a.name) }; _settings.value = _settings.value.copy(appIcon = a) }
+    fun setRingtone(uri: String?, name: String?) {
+        edit { if (uri == null) { remove("ringtone_uri"); remove("ringtone_name") } else { putString("ringtone_uri", uri); putString("ringtone_name", name) } }
+        _settings.value = _settings.value.copy(ringtoneUri = uri, ringtoneName = if (uri == null) null else name)
+    }
+    fun markRecNoticeShown() { edit { putBoolean("rec_notice_manual", true) }; _settings.value = _settings.value.copy(recNoticeShown = true) }
+
+    /** Speed dial entry for [key] ('2'..'9'); null removes it. Stored as "name|number". */
+    fun setSpeedDial(key: Char, name: String?, number: String?) {
+        val cur = _settings.value.speedDial.toMutableMap()
+        if (number.isNullOrBlank()) { cur.remove(key); edit { remove("speed_$key") } }
+        else { val v = "${(name ?: "").replace("|", " ")}|$number"; cur[key] = v; edit { putString("speed_$key", v) } }
+        _settings.value = _settings.value.copy(speedDial = cur)
+    }
+
+    /** Settings for backup files (no secrets). */
+    fun exportMap(): Map<String, Any?> {
+        val s = _settings.value
+        return mapOf(
+            "theme" to s.themeMode.name, "dynamic_color" to s.dynamicColor, "keypad_tones" to s.keypadTones,
+            "keypad_haptics" to s.keypadHaptics, "dtmf" to s.dtmfMethod.name, "echo_cancellation" to s.echoCancellation,
+            "background_operation" to s.backgroundOperation, "accent" to s.accent.name, "app_icon" to s.appIcon.name
+        )
+    }
+
+    fun importMap(m: org.json.JSONObject) {
+        edit {
+            m.optString("theme").takeIf { it.isNotEmpty() }?.let { putString("theme", it) }
+            if (m.has("dynamic_color")) putBoolean("dynamic_color", m.optBoolean("dynamic_color"))
+            if (m.has("keypad_tones")) putBoolean("keypad_tones", m.optBoolean("keypad_tones"))
+            if (m.has("keypad_haptics")) putBoolean("keypad_haptics", m.optBoolean("keypad_haptics"))
+            m.optString("dtmf").takeIf { it.isNotEmpty() }?.let { putString("dtmf", it) }
+            if (m.has("echo_cancellation")) putBoolean("echo_cancellation", m.optBoolean("echo_cancellation"))
+            if (m.has("background_operation")) putBoolean("background_operation", m.optBoolean("background_operation"))
+            m.optString("accent").takeIf { it.isNotEmpty() }?.let { putString("accent", it) }
+            m.optString("app_icon").takeIf { it.isNotEmpty() }?.let { putString("app_icon", it) }
+        }
+        reload()
+    }
+
+    private fun reload() {
+        val p = prefs ?: return
+        prefs = null
+        init0(p)
+    }
+
+    private fun init0(p: SharedPreferences) {
+        prefs = p
+        _settings.value = _settings.value.copy(
+            themeMode = enumOr(p.getString("theme", null), ThemeMode.System),
+            dynamicColor = p.getBoolean("dynamic_color", false),
+            keypadTones = p.getBoolean("keypad_tones", true),
+            keypadHaptics = p.getBoolean("keypad_haptics", true),
+            dtmfMethod = enumOr(p.getString("dtmf", null), DtmfMethod.Rfc2833),
+            echoCancellation = p.getBoolean("echo_cancellation", true),
+            backgroundOperation = p.getBoolean("background_operation", true),
+            accent = enumOr(p.getString("accent", null), AccentOption.Default),
+            appIcon = enumOr(p.getString("app_icon", null), AppIconOption.Default),
+            speedDial = ('2'..'9').mapNotNull { k -> p.getString("speed_$k", null)?.let { k to it } }.toMap()
+        )
+    }
+
+    fun toggleFavorite(key: String) {
+        val cur = _settings.value.favorites
+        val next = if (key in cur) cur - key else cur + key
+        edit { putStringSet("favorites", next) }
+        _settings.value = _settings.value.copy(favorites = next)
+    }
+}

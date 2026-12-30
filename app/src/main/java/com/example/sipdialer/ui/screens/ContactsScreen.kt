@@ -1,0 +1,304 @@
+package com.example.sipdialer.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContactPhone
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.sipdialer.data.contacts.Contact
+import com.example.sipdialer.data.contacts.ContactsRepository
+import com.example.sipdialer.data.contacts.PhoneNumbers
+import com.example.sipdialer.data.preferences.AppPreferences
+import com.example.sipdialer.data.preferences.AppSettings
+import com.example.sipdialer.sip.SipUiState
+import com.example.sipdialer.ui.components.Haptic
+import com.example.sipdialer.ui.components.rememberHaptics
+import com.example.sipdialer.ui.components.Avatar
+import com.example.sipdialer.ui.components.ContentBottomPadding
+import com.example.sipdialer.ui.components.EmptyState
+import com.example.sipdialer.ui.components.GroupCard
+import com.example.sipdialer.ui.components.IconAction
+import com.example.sipdialer.ui.components.InsetDivider
+import com.example.sipdialer.ui.components.LargeTitle
+import com.example.sipdialer.ui.components.PillButton
+import com.example.sipdialer.ui.components.TopActions
+import com.example.sipdialer.ui.navigation.AppActions
+import com.example.sipdialer.ui.navigation.Route
+import com.example.sipdialer.ui.theme.Abs
+import kotlinx.coroutines.launch
+
+private fun indexLetter(name: String): Char {
+    val ch = name.trim().firstOrNull()?.uppercaseChar() ?: '#'
+    return if (ch.isLetter()) ch else '#'
+}
+
+@Composable
+fun ContactsScreen(hasPermission: Boolean, onRequest: () -> Unit, settings: AppSettings, actions: AppActions) {
+    val c = Abs.colors
+    val contacts by ContactsRepository.contacts.collectAsState()
+    val loaded by ContactsRepository.loaded.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    Column(Modifier.fillMaxSize()) {
+        TopActions(end = {
+            IconAction(Icons.Rounded.PersonAdd, "New contact") { actions.addToContacts("") }
+            IconAction(Icons.Rounded.Settings, "Settings") { actions.navigate(Route.Settings) }
+        })
+        if (!hasPermission) {
+            LargeTitle("Contacts")
+            EmptyState(
+                Icons.Rounded.ContactPhone, "Allow access to contacts",
+                "Abs Phone shows your phone's contacts so you can call them over SIP. Nothing leaves your device.",
+                action = { PillButton("Allow", onClick = onRequest) }
+            )
+            return@Column
+        }
+
+        val filtered = remember(contacts, query) {
+            if (query.isBlank()) contacts else ContactsRepository.search(query, 500)
+        }
+        val favorites = remember(contacts, settings.favorites, query) {
+            if (query.isNotBlank()) emptyList() else contacts.filter { it.key in settings.favorites }
+        }
+        val groups = remember(filtered) { filtered.groupBy { indexLetter(it.name) }.toSortedMap(compareBy { if (it == '#') '~' else it }) }
+
+        // Index of the first list item of each letter, for the fast-scroll rail.
+        val letterIndex = remember(groups, favorites) {
+            val map = LinkedHashMap<Char, Int>()
+            var i = 2 + if (favorites.isNotEmpty()) 2 else 0
+            groups.forEach { (letter, items) -> map[letter] = i; i += 1 + 1 }
+            map
+        }
+
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = ContentBottomPadding) {
+                item { LargeTitle("Contacts", if (loaded) "${contacts.size} contacts with phone numbers" else null) }
+                item { SearchPill(query, { query = it }, "Search contacts") }
+                if (favorites.isNotEmpty()) {
+                    item { Header("Favourites") }
+                    item {
+                        GroupCard {
+                            favorites.forEachIndexed { i, ct ->
+                                ContactRow(ct, actions)
+                                if (i < favorites.lastIndex) InsetDivider(start = 78.dp)
+                            }
+                        }
+                    }
+                }
+                if (filtered.isEmpty() && loaded) {
+                    item {
+                        EmptyState(
+                            Icons.Rounded.Search,
+                            if (contacts.isEmpty()) "No contacts" else "No results",
+                            if (contacts.isEmpty()) "Contacts with phone numbers will appear here." else "Try a different name or number."
+                        )
+                    }
+                }
+                groups.forEach { (letter, items) ->
+                    item(key = "h_$letter") { Header(letter.toString()) }
+                    item(key = "g_$letter") {
+                        GroupCard {
+                            items.forEachIndexed { i, ct ->
+                                ContactRow(ct, actions)
+                                if (i < items.lastIndex) InsetDivider(start = 78.dp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------------- fast scroll rail
+            if (groups.size > 3 && query.isBlank()) {
+                val letters = letterIndex.keys.toList()
+                var railHeight by remember { mutableIntStateOf(1) }
+                fun jump(y: Float) {
+                    val idx = ((y / railHeight) * letters.size).toInt().coerceIn(0, letters.lastIndex)
+                    letterIndex[letters[idx]]?.let { scope.launch { listState.scrollToItem(it) } }
+                }
+                Column(
+                    Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, bottom = 90.dp).width(22.dp)
+                        .onSizeChanged { railHeight = it.height.coerceAtLeast(1) }
+                        .pointerInput(letters) {
+                            detectVerticalDragGestures { change, _ -> jump(change.position.y) }
+                        }
+                        .pointerInput(letters) { detectTapGestures { jump(it.y) } },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    letters.forEach {
+                        Text(it.toString(), fontSize = 10.sp, color = c.textSecondary, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 1.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.labelMedium, color = Abs.colors.textSecondary,
+        modifier = Modifier.padding(start = 30.dp, top = 16.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+fun SearchPill(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, focusModifier: Modifier = Modifier) {
+    val c = Abs.colors
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(50.dp)
+            .clip(RoundedCornerShape(50)).background(c.backgroundSecondary).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
+            BasicTextField(
+                value = value, onValueChange = onChange, singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.textPrimary),
+                cursorBrush = SolidColor(c.accent),
+                modifier = focusModifier.fillMaxWidth()
+            )
+        }
+        if (value.isNotEmpty()) {
+            Box(Modifier.size(32.dp).clip(CircleShape).clickable { onChange("") }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Close, "Clear", tint = c.textSecondary, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun ContactRow(ct: Contact, actions: AppActions, subtitle: String? = null) {
+    val haptics = rememberHaptics()
+    val c = Abs.colors
+    Row(
+        Modifier.fillMaxWidth().clickable { actions.navigate(Route.ContactDetail(ct)) }
+            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(ct.name, ct.photoUri, 46.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(ct.name, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle ?: ct.primaryNumber, style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
+        }
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable { haptics(Haptic.Confirm); actions.call(ct.primaryNumber) }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Call, "Call ${ct.name}", tint = c.call, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+@Composable
+fun ContactDetailScreen(contact: Contact, ui: SipUiState, settings: AppSettings, actions: AppActions) {
+    val haptics = rememberHaptics()
+    val c = Abs.colors
+    val fav = contact.key in settings.favorites
+    val related = remember(ui.callHistory, contact) {
+        ui.callHistory.filter { h -> contact.numbers.any { PhoneNumbers.same(it, h.number) } }.take(20)
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp)) {
+        item {
+            TopActions(
+                start = { IconAction(Icons.Rounded.ArrowBack, "Back") { actions.back() } },
+                end = {
+                    IconAction(if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder, if (fav) "Remove from favourites" else "Add to favourites",
+                        tint = if (fav) c.warning else c.textPrimary) { AppPreferences.toggleFavorite(contact.key) }
+                }
+            )
+        }
+        item { ProfileHeader(contact.name, contact.photoUri, null) }
+        item {
+            ActionStrip(
+                listOf(
+                    Triple(Icons.Rounded.Call, "Call") { actions.call(contact.primaryNumber) },
+                    Triple(Icons.Rounded.ContentCopy, "Copy") { actions.copy(contact.primaryNumber) },
+                    Triple(if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder, if (fav) "Favourite" else "Favourite") {
+                        AppPreferences.toggleFavorite(contact.key)
+                    }
+                )
+            )
+        }
+        item {
+            Text("Phone numbers", style = MaterialTheme.typography.labelMedium, color = c.textSecondary,
+                modifier = Modifier.padding(start = 30.dp, top = 22.dp, bottom = 8.dp))
+            GroupCard {
+                contact.numbers.forEachIndexed { i, n ->
+                    Row(Modifier.fillMaxWidth().clickable { haptics(Haptic.Confirm); actions.call(n) }.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(n, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+                            Text("Mobile", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                        }
+                        IconAction(Icons.Rounded.ContentCopy, "Copy", tint = c.textSecondary) { actions.copy(n) }
+                        IconAction(Icons.Rounded.Call, "Call", tint = c.call) { actions.call(n) }
+                    }
+                    if (i < contact.numbers.lastIndex) InsetDivider()
+                }
+            }
+        }
+        if (related.isNotEmpty()) {
+            item {
+                Text("Recent calls", style = MaterialTheme.typography.labelMedium, color = c.textSecondary,
+                    modifier = Modifier.padding(start = 30.dp, top = 22.dp, bottom = 8.dp))
+                GroupCard {
+                    related.forEachIndexed { i, r ->
+                        HistoryLine(r)
+                        if (i < related.lastIndex) InsetDivider()
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(8.dp).fillMaxHeight()) }
+    }
+}

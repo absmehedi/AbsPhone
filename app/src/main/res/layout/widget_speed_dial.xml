@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="6dp"
+        android:paddingBottom="6dp"
+        android:text="Speed dial"
+        android:textColor="#FF77777D"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView android:id="@+id/widget_item1" style="@style/WidgetItem" />
+    <TextView android:id="@+id/widget_item2" style="@style/WidgetItem" />
+    <TextView android:id="@+id/widget_item3" style="@style/WidgetItem" />
+    <TextView android:id="@+id/widget_item4" style="@style/WidgetItem" />
+
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="8dp"
+        android:textColor="#FF17171A"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</LinearLayout>

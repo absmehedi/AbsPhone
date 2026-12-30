@@ -16,19 +16,38 @@ Call over your SIP account with a simple, modern interface, live balance, Blueto
 
 ---
 
-## ✨ Features
+<p align="center"><img src="screenshots/banner.jpg" width="520" alt="AbsPhone"></p>
 
-- **SIP calling** — incoming and outgoing calls over your SIP account
-- **Live balance** — your amarip.net balance right on the keypad
-- **Contacts and call history** — search, call back, grouped by day
-- **In-call mini bar** — keep using the app during a call, with timer and signal bars
-- **Live signal bars** — real call quality at a glance
-- **Bluetooth calling** — headsets and earbuds, with an audio-output picker
-- **Background operation** — stay reachable for calls, or turn it off to save battery
-- **Proximity sensor** — screen turns off when the phone is at your ear
-- **Light and dark themes**, haptic feedback and smooth animations
-- **Encrypted password storage**
-- **Automatic updates** — the app tells you when a new version is out
+## 📱 Screenshots
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="screenshots/keypad.png" width="240" alt="Keypad"><br><b>Keypad</b></td>
+<td align="center" width="33%"><img src="screenshots/recents.png" width="240" alt="Recents"><br><b>Recents</b></td>
+<td align="center" width="33%"><img src="screenshots/call.png" width="240" alt="In call"><br><b>In call</b></td>
+</tr>
+<tr>
+<td valign="top">Big, easy digits with letters under each key. Your registration status and live balance sit at the top, and the matching contact appears as you type.</td>
+<td valign="top">Every call grouped by day, with filters for All, Missed and Incoming. Arrows show outgoing and incoming calls, missed calls stand out in red, and one tap calls back.</td>
+<td valign="top">A calm, dark call screen with a live connection indicator, the call timer and large buttons for keypad, mute, Bluetooth, add call, hold and minimise.</td>
+</tr>
+</table>
+
+<sub>Screens are design previews of the app's interface.</sub>
+
+## ✨ Why AbsPhone
+
+- 🧼 **Clean look.** A simple, modern design with no clutter and no ads. Only what you need to make a call.
+- ⚡ **Light and fast.** A lightweight app built to stay out of your way.
+- 💰 **Live balance.** See your amarip.net balance right on the keypad, without opening another app.
+- 📶 **Live signal bars.** Real call quality at a glance, so you know when the connection is weak.
+- 🎧 **Bluetooth calling.** Use headsets and earbuds, and switch audio output during a call.
+- 🔽 **In-call mini bar.** Minimise a call and keep using the app, with the timer always visible.
+- 🔒 **Secure.** Your SIP password is stored encrypted on your phone.
+- 🔔 **Always reachable.** Background operation keeps you ready for incoming calls, or turn it off to save battery.
+- 📴 **Smart screen.** The proximity sensor turns the screen off at your ear, so no accidental taps.
+- 🌗 **Light and dark themes**, haptic feedback and smooth animations.
+- 🔄 **Automatic updates.** The app tells you when a new version is out.
 
 **AbsPhone Premium** (optional, one-time) unlocks extra features such as call recording, multiple SIP accounts, call transfer and conference. Details are inside the app.
 

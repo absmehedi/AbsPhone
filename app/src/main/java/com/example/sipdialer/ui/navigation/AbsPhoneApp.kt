@@ -32,7 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,42 +67,38 @@ import com.example.sipdialer.ui.screens.RecordingsScreen
 import com.example.sipdialer.ui.screens.SearchScreen
 import com.example.sipdialer.ui.screens.SettingsScreen
 import com.example.sipdialer.ui.theme.Abs
-import com.example.sipdialer.premium.PremiumManager
 import com.example.sipdialer.ui.components.MiniCallBar
 import com.example.sipdialer.ui.components.Motion
 import com.example.sipdialer.ui.screens.BackupScreen
 import com.example.sipdialer.ui.screens.CallBlockingScreen
 import com.example.sipdialer.ui.screens.DiagnosticsScreen
-import com.example.sipdialer.ui.screens.PremiumScreen
 import com.example.sipdialer.ui.screens.SpeedDialScreen
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.statusBarsPadding
 
-/** Secondary screens pushed above the four main tabs. [premium] screens open the Premium screen for free users. */
+/** Secondary screens pushed above the four main tabs. Every feature is free for everyone. */
 sealed interface Route {
-    val premium: Boolean get() = false
     data object Settings : Route
     data object Account : Route
-    data object Recordings : Route { override val premium get() = true }
+    data object Recordings : Route
     data object BackgroundOperation : Route
     data class ContactDetail(val contact: Contact) : Route
     data class CallDetail(val item: CallHistoryItem) : Route
-    data object Premium : Route
-    data object NewAccount : Route { override val premium get() = true }
-    data class EditAccount(val id: String) : Route { override val premium get() = true }
-    data object CallBlocking : Route { override val premium get() = true }
-    data object SpeedDial : Route { override val premium get() = true }
-    data object Diagnostics : Route { override val premium get() = true }
-    data object Backup : Route { override val premium get() = true }
+    data object NewAccount : Route
+    data class EditAccount(val id: String) : Route
+    data object CallBlocking : Route
+    data object SpeedDial : Route
+    data object Diagnostics : Route
+    data object Backup : Route
+    data object PrivacyPolicy : Route
+    data object Donate : Route
 }
 
 /** UI state that outlives a single screen: whether the call screen is minimised to the mini bar. */
 object AppNav {
     var callMinimized by mutableStateOf(false)
-    /** Set by the activity (widget / notification) to open the Premium screen. */
-    var openPremium by mutableStateOf(false)
 }
 
 /** Actions shared by every screen, so business logic lives in one place. */
@@ -115,11 +111,6 @@ class AppActions(
     fun call(target: String) {
         if (target.isBlank()) return
         SipManager.call(target)
-    }
-
-    /** Runs [block] for Premium users; free users are shown the Premium screen instead. */
-    fun premium(block: () -> Unit) {
-        if (PremiumManager.isPremium) block() else navigate(Route.Premium)
     }
 
     fun copy(text: String) {
@@ -151,7 +142,6 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
     val ctx = LocalContext.current
     val ui by SipManager.state.collectAsStateWithLifecycle()
     val settings by AppPreferences.settings.collectAsStateWithLifecycle()
-    val premium by PremiumManager.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(MainTab.Keypad) }
     val stack = remember { mutableStateListOf<Route>() }
     val snackbar = remember { SnackbarHostState() }
@@ -161,9 +151,7 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
         AppActions(
             ctx,
             navigate = { r ->
-                // Premium screens are never shown working before unlock.
-                val target = if (r.premium && !PremiumManager.isPremium) Route.Premium else r
-                if (stack.lastOrNull() != target) stack.add(target)
+                if (stack.lastOrNull() != r) stack.add(r)
             },
             back = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) },
             showMessage = { pendingMessage = it }
@@ -184,9 +172,6 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
     // Every new call opens on the full call screen.
     LaunchedEffect(inCall) { if (!inCall) AppNav.callMinimized = false }
     LaunchedEffect(incoming) { if (incoming) AppNav.callMinimized = false }
-    LaunchedEffect(AppNav.openPremium) {
-        if (AppNav.openPremium) { AppNav.openPremium = false; actions.navigate(Route.Premium) }
-    }
     val showCallScreen = inCall && (incoming || !AppNav.callMinimized)
     val showMiniBar = inCall && !incoming && AppNav.callMinimized
 
@@ -250,22 +235,21 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
                 ) { route ->
                     if (route != null) {
                         Box(Modifier.fillMaxSize().background(Abs.colors.background).navigationBarsPadding()) {
-                            // Defence in depth: a Premium screen never renders for a free user.
-                            if (route.premium && !premium.isPremium) PremiumScreen(actions)
-                            else when (route) {
+                            when (route) {
                                 Route.Settings -> SettingsScreen(ui, settings, actions)
                                 Route.Account -> AccountScreen(ui, actions)
                                 Route.Recordings -> RecordingsScreen(ui, actions)
                                 Route.BackgroundOperation -> com.example.sipdialer.ui.screens.BackgroundOperationScreen(settings, actions)
                                 is Route.ContactDetail -> ContactDetailScreen(route.contact, ui, settings, actions)
                                 is Route.CallDetail -> CallDetailScreen(route.item, ui, actions)
-                                Route.Premium -> PremiumScreen(actions)
                                 Route.NewAccount -> AccountScreen(ui, actions, newAccount = true)
                                 is Route.EditAccount -> AccountScreen(ui, actions, editId = route.id)
                                 Route.CallBlocking -> CallBlockingScreen(actions)
                                 Route.SpeedDial -> SpeedDialScreen(settings, actions)
                                 Route.Diagnostics -> DiagnosticsScreen(ui, actions)
                                 Route.Backup -> BackupScreen(actions)
+                                Route.PrivacyPolicy -> com.example.sipdialer.ui.screens.PrivacyPolicyScreen(actions)
+                                Route.Donate -> com.example.sipdialer.ui.screens.DonateScreen(actions)
                             }
                         }
                     }
@@ -282,8 +266,7 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
             if (ui.callState == CallUiState.Incoming) IncomingCallScreen(ui)
             else ActiveCallScreen(
                 ui, settings,
-                onMinimize = { AppNav.callMinimized = true },
-                onPremium = { AppNav.callMinimized = true; actions.navigate(Route.Premium) }
+                onMinimize = { AppNav.callMinimized = true }
             )
         }
 

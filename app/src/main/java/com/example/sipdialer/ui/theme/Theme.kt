@@ -130,7 +130,7 @@ fun AbsPhoneTheme(
         abs = abs.copy(accent = dyn.primary, toggleOn = dyn.primary)
     }
     if (accent != com.example.sipdialer.data.preferences.AccentOption.Default) {
-        // Premium theme colour: only the accent changes; surfaces and layout stay the same.
+        // Theme colour: only the accent changes; surfaces and layout stay the same.
         val a = Color(if (dark) accent.dark else accent.light)
         abs = abs.copy(accent = a, toggleOn = a)
     }

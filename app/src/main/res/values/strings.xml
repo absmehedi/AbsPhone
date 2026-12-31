@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">Abs Phone</string>
     <string name="widget_name">Abs Phone speed dial</string>
-    <string name="widget_description">Call your speed-dial contacts in one tap (Premium)</string>
+    <string name="widget_description">Call your speed-dial contacts in one tap</string>
 </resources>

@@ -42,7 +42,7 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,7 +75,11 @@ import com.example.sipdialer.ui.navigation.Route
 import com.example.sipdialer.ui.theme.Abs
 import com.example.sipdialer.data.preferences.AccentOption
 import com.example.sipdialer.data.preferences.AppIconOption
-import com.example.sipdialer.ui.components.PremiumTrailing
+import com.example.sipdialer.ui.components.ChevronTrailing
+import com.example.sipdialer.data.preferences.AppLanguage
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Policy
+import androidx.compose.material.icons.rounded.Favorite
 import android.media.RingtoneManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -95,7 +99,6 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.SwitchAccount
-import androidx.compose.material.icons.rounded.WorkspacePremium
 
 @Composable
 fun <T> ChoiceDialog(title: String, options: List<T>, selected: T, label: (T) -> String, detail: (T) -> String? = { null }, onPick: (T) -> Unit, onDismiss: () -> Unit) {
@@ -140,8 +143,7 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
     var iconDialog by remember { mutableStateOf(false) }
     var exportDialog by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
-    val premiumState by com.example.sipdialer.premium.PremiumManager.state.collectAsStateWithLifecycle()
-    val isPremium = premiumState.isPremium
+    var languageDialog by remember { mutableStateOf(false) }
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == android.app.Activity.RESULT_OK) {
             @Suppress("DEPRECATION")
@@ -172,15 +174,12 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
         item { TopActions(start = { IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { actions.back() } }, end = {}) }
         item { LargeTitle("Settings") }
 
-        // ---------------- PREMIUM
+        // ---------------- DONATE
         item {
             Spacer(Modifier.height(6.dp))
             GroupCard {
-                SettingsRow(
-                    "AbsPhone Premium", premiumState.status.label, Icons.Rounded.WorkspacePremium,
-                    iconTint = if (isPremium) c.warning else c.accent, showChevron = true,
-                    onClick = { actions.navigate(Route.Premium) }
-                )
+                SettingsRow("Donate", "Support Abs Phone · PayPal or Bangladesh", Icons.Rounded.Favorite,
+                    iconTint = c.end, showChevron = true, onClick = { actions.navigate(Route.Donate) })
             }
         }
 
@@ -196,13 +195,19 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     }
                     InsetDivider(70.dp)
                 }
-                SettingsRow("Theme colour", if (isPremium) settings.accent.label else "Premium", Icons.Rounded.ColorLens,
-                    onClick = { actions.premium { accentDialog = true } }, trailing = { PremiumTrailing(isPremium) })
+                SettingsRow("Theme colour", settings.accent.label, Icons.Rounded.ColorLens, showChevron = true,
+                    onClick = { accentDialog = true })
                 InsetDivider(70.dp)
-                SettingsRow("App icon", if (isPremium) settings.appIcon.label else "Premium", Icons.Rounded.AppShortcut,
-                    onClick = { actions.premium { iconDialog = true } }, trailing = { PremiumTrailing(isPremium) })
+                SettingsRow("App icon", settings.appIcon.label, Icons.Rounded.AppShortcut, showChevron = true,
+                    onClick = { iconDialog = true })
                 InsetDivider(70.dp)
-                SettingsRow("Language", "English", Icons.Rounded.Language)
+                SettingsRow("Language", settings.language.label, Icons.Rounded.Language, showChevron = true,
+                    onClick = { languageDialog = true })
+                InsetDivider(70.dp)
+                SwitchRow("Show balance", "amarip.net balance on the keypad (optional)", settings.balanceEnabled, Icons.Rounded.AccountBalanceWallet) {
+                    AppPreferences.setBalanceEnabled(it)
+                    if (it) com.example.sipdialer.balance.BalanceManager.refreshNow()
+                }
             }
         }
 
@@ -211,11 +216,15 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
         item {
             GroupCard {
                 SettingsRow("Call recording", "Manual · tap REC during a call", Icons.Rounded.FiberManualRecord,
-                    onClick = { actions.navigate(Route.Recordings) }, trailing = { PremiumTrailing(isPremium) })
+                    onClick = { actions.navigate(Route.Recordings) }, trailing = { ChevronTrailing() })
                 InsetDivider(70.dp)
-                SettingsRow("Ringtone", if (!isPremium) "Premium" else settings.ringtoneName ?: "Phone ringtone", Icons.Rounded.MusicNote,
+                SwitchRow("Recording notice", "Remind me to tell the other person before recording", !settings.recNoticeShown, Icons.Rounded.Policy) {
+                    AppPreferences.setRecNoticeEnabled(it)
+                }
+                InsetDivider(70.dp)
+                SettingsRow("Ringtone", settings.ringtoneName ?: "Phone ringtone", Icons.Rounded.MusicNote,
                     onClick = {
-                        actions.premium {
+                        run {
                             val i = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
                                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Abs Phone ringtone")
@@ -224,13 +233,13 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                                 .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, settings.ringtoneUri?.let { Uri.parse(it) })
                             runCatching { ringtonePicker.launch(i) }.onFailure { actions.showMessage("No ringtone picker available") }
                         }
-                    }, trailing = { PremiumTrailing(isPremium) })
+                    }, trailing = { ChevronTrailing() })
                 InsetDivider(70.dp)
                 SettingsRow("Call blocking", "Blocked numbers and spam filter", Icons.Rounded.Block,
-                    onClick = { actions.navigate(Route.CallBlocking) }, trailing = { PremiumTrailing(isPremium) })
+                    onClick = { actions.navigate(Route.CallBlocking) }, trailing = { ChevronTrailing() })
                 InsetDivider(70.dp)
                 SettingsRow("Speed dial", "Keys 2–9 and home-screen widget", Icons.Rounded.Speed,
-                    onClick = { actions.navigate(Route.SpeedDial) }, trailing = { PremiumTrailing(isPremium) })
+                    onClick = { actions.navigate(Route.SpeedDial) }, trailing = { ChevronTrailing() })
                 InsetDivider(70.dp)
                 SwitchRow("Echo cancellation", "Reduces echo on speaker calls", settings.echoCancellation, Icons.Rounded.GraphicEq) {
                     AppPreferences.setEchoCancellation(it); SipManager.applyAudioSettings()
@@ -254,19 +263,18 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     Icons.Rounded.AccountCircle, showChevron = true, onClick = { actions.navigate(Route.Account) }
                 )
                 InsetDivider(70.dp)
-                // Other saved accounts (Premium: several accounts, tap to switch / edit).
+                // Other saved accounts: tap to switch, pencil to edit.
                 ui.accounts.filter { !it.active }.forEach { a ->
                     SettingsRow(a.label, "Tap to use this account", Icons.Rounded.SwitchAccount,
-                        onClick = { actions.premium { SipManager.switchAccount(a.id) } },
+                        onClick = { SipManager.switchAccount(a.id) },
                         trailing = {
-                            if (isPremium) IconAction(Icons.Rounded.Edit, "Edit account", tint = c.textSecondary) { actions.navigate(Route.EditAccount(a.id)) }
-                            else PremiumTrailing(false)
+                            IconAction(Icons.Rounded.Edit, "Edit account", tint = c.textSecondary) { actions.navigate(Route.EditAccount(a.id)) }
                         })
                     InsetDivider(70.dp)
                 }
-                SettingsRow("Add SIP account", if (isPremium) "Use more than one account" else "Premium · free version has 1 account", Icons.Rounded.PersonAdd,
+                SettingsRow("Add SIP account", "Use more than one account", Icons.Rounded.PersonAdd,
                     onClick = { if (ui.accounts.isEmpty()) actions.navigate(Route.Account) else actions.navigate(Route.NewAccount) },
-                    trailing = { PremiumTrailing(isPremium || ui.accounts.isEmpty()) })
+                    trailing = { ChevronTrailing() })
                 InsetDivider(70.dp)
                 SettingsRow(
                     "Registration status",
@@ -283,7 +291,7 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                 SettingsRow("Reconnect", "Register with the server again", Icons.Rounded.Refresh, onClick = { SipManager.reconnect() })
                 InsetDivider(70.dp)
                 SettingsRow("Advanced diagnostics", "Registration, network quality, SIP errors", Icons.Rounded.NetworkCheck,
-                    onClick = { actions.navigate(Route.Diagnostics) }, trailing = { PremiumTrailing(isPremium) })
+                    onClick = { actions.navigate(Route.Diagnostics) }, trailing = { ChevronTrailing() })
             }
         }
 
@@ -316,10 +324,10 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
         item {
             GroupCard {
                 SettingsRow("Backup & restore", "SIP accounts, contacts and settings", Icons.Rounded.CloudUpload,
-                    onClick = { actions.navigate(Route.Backup) }, trailing = { PremiumTrailing(isPremium) })
+                    onClick = { actions.navigate(Route.Backup) }, trailing = { ChevronTrailing() })
                 InsetDivider(70.dp)
                 SettingsRow("Export call history", "PDF or CSV", Icons.Rounded.IosShare,
-                    onClick = { actions.premium { exportDialog = true } }, trailing = { PremiumTrailing(isPremium) })
+                    onClick = { exportDialog = true }, trailing = { ChevronTrailing() })
             }
         }
 
@@ -327,15 +335,13 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
         item { SectionLabel("Support") }
         item {
             GroupCard {
-                // The support address exists in the UI only after Premium is activated.
-                val support = if (isPremium) com.example.sipdialer.premium.PremiumManager.supportEmail() else null
-                SettingsRow("Priority email support", support ?: "Premium feature", Icons.Rounded.SupportAgent,
+                val support = "absphone.support.team@gmail.com"
+                SettingsRow("Email support", support, Icons.Rounded.SupportAgent, showChevron = true,
                     onClick = {
-                        if (support == null) actions.navigate(Route.Premium)
-                        else runCatching {
+                        runCatching {
                             ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$support")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }.onFailure { actions.showMessage("No email app found") }
-                    }, trailing = { PremiumTrailing(isPremium) })
+                    })
             }
         }
 
@@ -347,7 +353,7 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                 InsetDivider(70.dp)
                 SettingsRow(
                     "Check for updates",
-                    if (checking) "Checking…" else "Downloads come from the official Abs Phone GitHub page",
+                    if (checking) "Checking…" else "Updates download and install inside the app",
                     Icons.Rounded.Refresh, enabled = !checking, onClick = {
                         checking = true
                         com.example.sipdialer.update.UpdateChecker.checkManually(ctx) { r ->
@@ -360,10 +366,8 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                         }
                     })
                 InsetDivider(70.dp)
-                SettingsRow("Privacy", null, Icons.Rounded.PrivacyTip, showChevron = true, onClick = {
-                    infoDialog = "Privacy" to "Your SIP password is encrypted with a key kept in the Android Keystore. " +
-                        "Contacts, call history and recordings stay on this phone. Abs Phone only connects to the SIP server you configure."
-                })
+                SettingsRow("Privacy policy", "What Abs Phone stores and sends", Icons.Rounded.PrivacyTip, showChevron = true,
+                    onClick = { actions.navigate(Route.PrivacyPolicy) })
                 InsetDivider(70.dp)
                 SettingsRow("Permissions", "Microphone, contacts, notifications, nearby devices", Icons.Rounded.Security, showChevron = true, onClick = { openAppSettings() })
                 if (Build.VERSION.SDK_INT >= 34) {
@@ -379,9 +383,7 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                 }
                 InsetDivider(70.dp)
                 SettingsRow("About Abs Phone", null, Icons.Rounded.Info, showChevron = true, onClick = {
-                    infoDialog = "Abs Phone" to "A SIP phone built on the Linphone SDK, with a design inspired by modern Galaxy phones. " +
-                        "Not affiliated with Samsung. Incoming calls depend on the app staying active in the background; " +
-                        "they cannot arrive after the app is force-stopped."
+                    infoDialog = "Abs Phone" to "A SIP phone built on the Linphone SDK, with a design inspired by modern Galaxy phones. Not affiliated with Samsung. Incoming calls depend on the app staying active in the background; they cannot arrive after the app is force-stopped."
                 })
                 InsetDivider(70.dp)
                 SettingsRow("GitHub", "github.com/absmehedi", Icons.Rounded.Code, showChevron = true, onClick = { openUrl("https://github.com/absmehedi") })
@@ -400,6 +402,9 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
     if (dtmfDialog) {
         ChoiceDialog("DTMF method", DtmfMethod.entries, settings.dtmfMethod, { it.label }, { it.detail },
             onPick = { AppPreferences.setDtmfMethod(it); SipManager.applyAudioSettings() }) { dtmfDialog = false }
+    }
+    if (languageDialog) {
+        ChoiceDialog("Language", AppLanguage.entries, settings.language, { it.label }, onPick = { AppPreferences.setLanguage(it) }) { languageDialog = false }
     }
     if (accentDialog) {
         ChoiceDialog("Theme colour", AccentOption.entries, settings.accent, { it.label }, onPick = { AppPreferences.setAccent(it) }) { accentDialog = false }
@@ -420,7 +425,7 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
     }
 }
 
-/** Premium: export the call history as CSV or PDF to a file the user picks. */
+/** Export the call history as CSV or PDF to a file the user picks. */
 @Composable
 fun HistoryExportDialog(ui: SipUiState, actions: AppActions, onDismiss: () -> Unit) {
     val ctx = LocalContext.current

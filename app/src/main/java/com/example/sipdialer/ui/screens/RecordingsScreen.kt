@@ -31,7 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -136,8 +136,7 @@ fun RecordingsScreen(ui: SipUiState, actions: AppActions) {
         }
         item {
             Text(
-                "Recording is manual: tap REC on the call screen. A REC indicator shows while a call is recorded. " +
-                    "Recording laws vary, so let the other person know when required.",
+                "Recording is manual: tap REC on the call screen. A REC indicator shows while a call is recorded. Recording laws vary, so let the other person know when required.",
                 style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
                 modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 16.dp)
             )

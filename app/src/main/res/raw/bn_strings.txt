@@ -1,0 +1,442 @@
+A REC indicator stays on screen while recording. Recordings are saved only on this phone and are never uploaded.	রেকর্ড চলার সময় স্ক্রিনে REC চিহ্ন থাকে। রেকর্ডিং শুধু এই ফোনেই থাকে, কখনো আপলোড হয় না।
+A SIP phone built on the Linphone SDK, with a design inspired by modern Galaxy phones. Not affiliated with Samsung. Incoming calls depend on the app staying active in the background; they cannot arrive after the app is force-stopped.	Linphone SDK দিয়ে তৈরি একটি SIP ফোন, ডিজাইন আধুনিক Galaxy ফোন থেকে অনুপ্রাণিত। Samsung-এর সাথে কোনো সম্পর্ক নেই। ইনকামিং কল পেতে অ্যাপটিকে ব্যাকগ্রাউন্ডে চালু থাকতে হয়; ফোর্স-স্টপ করলে কল আসবে না।
+About	সম্পর্কে
+About Abs Phone	Abs Phone সম্পর্কে
+Abs Phone is a SIP calling app. It has no ads, no analytics and no tracking, and it does not sell or share your data. Almost everything stays on your phone.	Abs Phone একটি SIP কলিং অ্যাপ। এতে কোনো বিজ্ঞাপন, অ্যানালিটিক্স বা ট্র্যাকিং নেই, আর আপনার ডেটা বিক্রি বা শেয়ার করা হয় না। প্রায় সবকিছুই আপনার ফোনে থাকে।
+Abs Phone is not directed at children under 13.	Abs Phone ১৩ বছরের কম বয়সী শিশুদের জন্য নয়।
+Abs Phone shows your phone's contacts so you can call them over SIP. Nothing leaves your device.	Abs Phone আপনার ফোনের কন্টাক্ট দেখায় যাতে SIP-এ কল করতে পারেন। কিছুই ফোনের বাইরে যায় না।
+Abs Phone will ask for a few permissions next:\n\nMicrophone – required, so the other person can hear you.\nContacts – optional, to show names and search your contacts.\nNotifications – optional, for incoming and ongoing calls.\nNearby devices – optional, to use Bluetooth headsets for calls.	এরপর Abs Phone কয়েকটি অনুমতি চাইবে:\n\nমাইক্রোফোন – আবশ্যক, যাতে অন্যজন আপনার কথা শুনতে পান।\nকন্টাক্ট – ঐচ্ছিক, নাম দেখাতে ও কন্টাক্ট খুঁজতে।\nনোটিফিকেশন – ঐচ্ছিক, ইনকামিং ও চলমান কলের জন্য।\nকাছের ডিভাইস – ঐচ্ছিক, কলে ব্লুটুথ হেডসেট ব্যবহারের জন্য।
+Account	অ্যাকাউন্ট
+Account added	অ্যাকাউন্ট যোগ হয়েছে
+Account configuration	অ্যাকাউন্ট সেটআপ
+Account deleted	অ্যাকাউন্ট মুছে ফেলা হয়েছে
+Account details	অ্যাকাউন্টের তথ্য
+Account saved	অ্যাকাউন্ট সেভ হয়েছে
+Accounts, blocking rules, speed dial, favourites and settings	অ্যাকাউন্ট, ব্লক নিয়ম, স্পিড ডায়াল, ফেভারিট ও সেটিংস
+Active · a small silent notification keeps it running	চালু · একটি ছোট নীরব নোটিফিকেশন এটি চালু রাখে
+Add	যোগ করুন
+Add SIP account	SIP অ্যাকাউন্ট যোগ করুন
+Add a call first, then merge	আগে একটি কল যোগ করুন, তারপর একত্র করুন
+Add a prefix, e.g. +88096	একটি প্রিফিক্স দিন, যেমন +88096
+Add call	কল যোগ করুন
+Add number	নম্বর যোগ করুন
+Add to contacts	কন্টাক্টে যোগ করুন
+Add to favourites	ফেভারিটে যোগ করুন
+Advanced diagnostics	অ্যাডভান্সড ডায়াগনস্টিকস
+All	সব
+All speed-dial keys are in use	সব স্পিড ডায়াল কী ব্যবহৃত
+Allow	অনুমতি দিন
+Allow Abs Phone to install updates, then tap Install again.	Abs Phone-কে আপডেট ইনস্টলের অনুমতি দিন, তারপর আবার ইনস্টল চাপুন।
+Allow Abs Phone to maintain its SIP calling functionality while running in the background, subject to Android system restrictions.	Android-এর সীমাবদ্ধতা মেনে, ব্যাকগ্রাউন্ডে চলার সময়ও Abs Phone-কে SIP কলিং চালু রাখার অনুমতি দিন।
+Allow Nearby devices access	কাছের ডিভাইসের অনুমতি দিন
+Allow access to contacts	কন্টাক্টের অনুমতি দিন
+Allowed	অনুমোদিত
+Android can still stop apps, and a force-stopped app can't receive calls until it is opened again. Some phones (Samsung, Xiaomi, Oppo and others) also have their own battery settings: set Abs Phone to Unrestricted there too. Active calls are never ended by changing this setting.	Android তবুও অ্যাপ বন্ধ করে দিতে পারে, আর ফোর্স-স্টপ করা অ্যাপ আবার না খোলা পর্যন্ত কল পায় না। কিছু ফোনে (Samsung, Xiaomi, Oppo ইত্যাদি) আলাদা ব্যাটারি সেটিং থাকে: সেখানেও Abs Phone-কে Unrestricted করুন। এই সেটিং বদলালে চলমান কল কখনো কাটে না।
+Answer	ধরুন
+Anyone with the file can then use your accounts. Keep it private.	ফাইলটি যার কাছে থাকবে সে আপনার অ্যাকাউন্ট ব্যবহার করতে পারবে। গোপন রাখুন।
+App icon	অ্যাপ আইকন
+App icon changed	অ্যাপ আইকন বদলানো হয়েছে
+App version	অ্যাপ ভার্সন
+Appearance	থিম
+Audio output	অডিও আউটপুট
+Audio route change failed	অডিও পরিবর্তন ব্যর্থ
+Back	পেছনে
+Back up now	এখনই ব্যাকআপ নিন
+Background connection	ব্যাকগ্রাউন্ড সংযোগ
+Background operation	ব্যাকগ্রাউন্ডে চালু রাখা
+Backup	ব্যাকআপ
+Backup & restore	ব্যাকআপ ও রিস্টোর
+Backup restored	ব্যাকআপ রিস্টোর হয়েছে
+Backup saved	ব্যাকআপ সেভ হয়েছে
+Backups and call-history exports are files you create and save where you choose. Passwords are included only if you choose so; keep those files private.	ব্যাকআপ ও কল-হিস্টরি এক্সপোর্ট হলো আপনার তৈরি ফাইল, যেখানে চান সেখানে সেভ হয়। আপনি চাইলেই কেবল পাসওয়ার্ড যুক্ত হয়; এসব ফাইল গোপন রাখুন।
+Backups and exports	ব্যাকআপ ও এক্সপোর্ট
+Balance	ব্যালেন্স
+Balance (optional)	ব্যালেন্স (ঐচ্ছিক)
+Balance website	ব্যালেন্স ওয়েবসাইট
+Bandwidth	ব্যান্ডউইথ
+Battery optimisation	ব্যাটারি অপটিমাইজেশন
+Before you record, tell the other person that this call is being recorded. In many countries recording a call without consent is against the law, and you are responsible for following it.	রেকর্ড করার আগে অন্যজনকে জানান যে কলটি রেকর্ড হচ্ছে। অনেক দেশে অনুমতি ছাড়া কল রেকর্ড করা আইনবিরোধী, আর তা মেনে চলার দায়িত্ব আপনার।
+Block	ব্লক
+Block hidden numbers	লুকানো নম্বর ব্লক করুন
+Block number	নম্বর ব্লক করুন
+Block numbers not in contacts	কন্টাক্টে নেই এমন নম্বর ব্লক করুন
+Block numbers starting with	এভাবে শুরু হওয়া নম্বর ব্লক করুন
+Block numbers starting with…	এভাবে শুরু হওয়া নম্বর ব্লক করুন…
+Blocked calls are rejected before your phone rings	ফোন বাজার আগেই ব্লক করা কল বাতিল হয়
+Blocked number	ব্লক করা নম্বর
+Blocked numbers	ব্লক করা নম্বর
+Blocked numbers and spam filter	ব্লক করা নম্বর ও স্প্যাম ফিল্টার
+Blocked · incoming calls can't alert you. Tap to allow.	বন্ধ · ইনকামিং কল জানাতে পারবে না। অনুমতি দিতে চাপুন।
+Blue	নীল
+Blue (default)	নীল (ডিফল্ট)
+Bluetooth	ব্লুটুথ
+Call	কল
+Call blocking	কল ব্লকিং
+Call ended	কল শেষ
+Call failed to start	কল শুরু করা যায়নি
+Call history	কল হিস্টরি
+Call in progress	কল চলছে
+Call quality	কলের মান
+Call recording	কল রেকর্ডিং
+Call settings	কল সেটিংস
+Call transferred	কল ট্রান্সফার হয়েছে
+Calling…	কল হচ্ছে…
+Calls are recorded only when you tap REC, and a REC indicator stays on screen while recording. Recordings are saved privately on this phone and are never uploaded. Recording laws differ by country: you must tell the other person when the law requires it. You are responsible for how you use recordings.	আপনি REC চাপলেই কেবল কল রেকর্ড হয়, আর রেকর্ড চলার সময় স্ক্রিনে REC চিহ্ন থাকে। রেকর্ডিং এই ফোনে গোপনে সেভ হয়, কখনো আপলোড হয় না। দেশভেদে রেকর্ডিং আইন আলাদা: আইন অনুযায়ী প্রয়োজন হলে অন্যজনকে জানাতে হবে। রেকর্ডিং কীভাবে ব্যবহার করবেন তার দায় আপনার।
+Calls connect only to the SIP server you enter, using your SIP username and password. If you turn on Show balance, your username and website password are sent to amarip.net to read your balance. To check for updates, the app downloads a small version file and, when you choose to update, the new app file from the official Abs Phone GitHub page. Nothing else is sent.	কল শুধু আপনার দেওয়া SIP সার্ভারে, আপনার SIP ইউজারনেম ও পাসওয়ার্ড দিয়ে যুক্ত হয়। "ব্যালেন্স দেখান" চালু করলে ব্যালেন্স পড়তে আপনার ইউজারনেম ও ওয়েবসাইট পাসওয়ার্ড amarip.net-এ পাঠানো হয়। আপডেট দেখতে অ্যাপটি অফিসিয়াল Abs Phone GitHub পেজ থেকে একটি ছোট ভার্সন ফাইল নামায়, আর আপনি আপডেট করতে চাইলে নতুন অ্যাপ ফাইলটি। এর বাইরে কিছুই পাঠানো হয় না।
+Calls with no caller ID	কলার আইডি ছাড়া কল
+Calls you make and receive will appear here.	আপনার করা ও আসা কল এখানে দেখাবে।
+Can't play this recording	এই রেকর্ডিং চালানো যাচ্ছে না
+Cancel	বাতিল
+Changes and contact	পরিবর্তন ও যোগাযোগ
+Check for updates	আপডেট দেখুন
+Check the spelling, or search by number.	বানান দেখুন, অথবা নম্বর দিয়ে খুঁজুন।
+Checking…	দেখা হচ্ছে…
+Children	শিশু
+Choose where to save the file	ফাইল কোথায় সেভ হবে বেছে নিন
+Clear	মুছুন
+Clear list	তালিকা মুছুন
+Conference	কনফারেন্স
+Connected	সংযুক্ত
+Connected · ready for calls	সংযুক্ত · কলের জন্য প্রস্তুত
+Connecting…	সংযোগ হচ্ছে…
+Connection	সংযোগ
+Contact	কন্টাক্ট
+Contacts	কন্টাক্ট
+Contacts are read from your phone only to show names and let you search and call them. They are never uploaded.	শুধু নাম দেখাতে এবং খুঁজে কল করতে আপনার ফোন থেকে কন্টাক্ট পড়া হয়। কখনো আপলোড হয় না।
+Contacts with phone numbers will appear here.	ফোন নম্বরসহ কন্টাক্ট এখানে দেখাবে।
+Contacts, numbers, SIP addresses	কন্টাক্ট, নম্বর, SIP ঠিকানা
+Continue	চালিয়ে যান
+Copied	কপি হয়েছে
+Copy	কপি
+Copy diagnostics	ডায়াগনস্টিকস কপি করুন
+Could not create call	কল তৈরি করা যায়নি
+Could not merge the calls	কলগুলো একত্র করা যায়নি
+Could not reach amarip.net — check the internet connection and try again	amarip.net-এ পৌঁছানো যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন
+Could not start recording	রেকর্ডিং শুরু করা যায়নি
+Could not start the service	সার্ভিস চালু করা যায়নি
+Could not store the password securely	পাসওয়ার্ড নিরাপদে রাখা যায়নি
+Could not switch audio	অডিও বদলানো যায়নি
+Couldn't check for updates. Check your internet connection.	আপডেট দেখা যায়নি। ইন্টারনেট সংযোগ দেখুন।
+Couldn't open the installer	ইনস্টলার খোলা যায়নি
+Couldn't read this backup file	এই ব্যাকআপ ফাইল পড়া যায়নি
+Couldn't save the backup	ব্যাকআপ সেভ করা যায়নি
+Couldn't save the update	আপডেট সেভ করা যায়নি
+Couldn't share the recording	রেকর্ডিং শেয়ার করা যায়নি
+Current balance	বর্তমান ব্যালেন্স
+DTMF method	DTMF পদ্ধতি
+Dark	ডার্ক
+Data	ডেটা
+Date	তারিখ
+Decline	কেটে দিন
+Declined	কেটে দেওয়া
+Delete	মুছুন
+Delete (hold to clear)	মুছুন (সব মুছতে চেপে ধরুন)
+Delete account	অ্যাকাউন্ট মুছুন
+Delete recording?	রেকর্ডিং মুছবেন?
+Deleting your data	আপনার ডেটা মোছা
+Developer profile	ডেভেলপার প্রোফাইল
+Diagnostics	ডায়াগনস্টিকস
+Dial this number	এই নম্বরে ডায়াল করুন
+Don't show this again	আর দেখাবেন না
+Done	সম্পন্ন
+Download failed. Check your internet connection and try again.	ডাউনলোড ব্যর্থ। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।
+Download in browser instead	বরং ব্রাউজারে ডাউনলোড করুন
+Downloading…	ডাউনলোড হচ্ছে…
+Duration	সময়কাল
+Dynamic colours	ডায়নামিক রং
+Echo cancellation	ইকো বাতিল
+Edit	এডিট
+Edit SIP account	SIP অ্যাকাউন্ট এডিট
+Edit account	অ্যাকাউন্ট এডিট
+Effective 31 December 2026	কার্যকর: ৩১ ডিসেম্বর ২০২৬
+Email support	ইমেইল সাপোর্ট
+End call	কল কাটুন
+English	English
+Enter SIP address	SIP ঠিকানা লিখুন
+Enter a number or SIP address, and set up your account first	নম্বর বা SIP ঠিকানা লিখুন, আর আগে অ্যাকাউন্ট সেটআপ করুন
+Enter a valid number	সঠিক নম্বর লিখুন
+Enter number	নম্বর লিখুন
+Enter the SIP domain or server	SIP ডোমেইন বা সার্ভার লিখুন
+Enter the SIP username	SIP ইউজারনেম লিখুন
+Enter your amarip.net website password to see your balance. If it is the same as the SIP password, write it here too. You can turn the balance off in Settings.	ব্যালেন্স দেখতে আপনার amarip.net ওয়েবসাইট পাসওয়ার্ড দিন। SIP পাসওয়ার্ডের মতো একই হলে এখানেও সেটিই লিখুন। সেটিংসে ব্যালেন্স বন্ধ করা যায়।
+Excellent	চমৎকার
+Export call history	কল হিস্টরি এক্সপোর্ট
+Export failed	এক্সপোর্ট ব্যর্থ
+Fair	মোটামুটি
+Favourite	ফেভারিট
+Favourites	ফেভারিট
+Find contacts, recent calls and numbers, or type a SIP address to call it.	কন্টাক্ট, সাম্প্রতিক কল ও নম্বর খুঁজুন, অথবা কল করতে SIP ঠিকানা লিখুন।
+Finish the call before switching accounts	অ্যাকাউন্ট বদলানোর আগে কল শেষ করুন
+Finish the call first	আগে কল শেষ করুন
+Full-screen incoming calls	ফুল-স্ক্রিন ইনকামিং কল
+General	সাধারণ
+Good	ভালো
+Green	সবুজ
+Green (default)	সবুজ (ডিফল্ট)
+Hang up	কল কাটুন
+Headset	হেডসেট
+Hidden number	লুকানো নম্বর
+Hide	লুকান
+Hide password	পাসওয়ার্ড লুকান
+Hold	হোল্ড
+Home-screen widget	হোম-স্ক্রিন উইজেট
+I'll inform them · Record	আমি জানাব · রেকর্ড করুন
+If this policy changes, the new version ships with an app update. Questions: absphone.support.team@gmail.com	এই নীতি বদলালে নতুন সংস্করণ অ্যাপ আপডেটের সাথে আসবে। প্রশ্ন থাকলে: absphone.support.team@gmail.com
+Import contacts	কন্টাক্ট ইমপোর্ট
+In-band RTP events (recommended)	ইন-ব্যান্ড RTP ইভেন্ট (প্রস্তাবিত)
+Include SIP passwords	SIP পাসওয়ার্ড যুক্ত করুন
+Incoming	ইনকামিং
+Incoming SIP calls	ইনকামিং SIP কল
+Incoming call	ইনকামিং কল
+Incoming calls	ইনকামিং কল
+Incomplete download	ডাউনলোড অসম্পূর্ণ
+Install	ইনস্টল
+Invalid account settings	অ্যাকাউন্ট সেটিং সঠিক নয়
+Jitter	জিটার
+Keypad	কীপ্যাড
+Keypad tones	কীপ্যাড টোন
+Keypad vibration	কীপ্যাড ভাইব্রেশন
+Keys 2–9 and home-screen widget	২–৯ কী এবং হোম-স্ক্রিন উইজেট
+Language	ভাষা
+Last call error	শেষ কলের ত্রুটি
+Later	পরে
+Light	লাইট
+Light haptic feedback on key press	কী চাপলে হালকা কম্পন
+Location	লোকেশন
+Manage recordings	রেকর্ডিং পরিচালনা
+Manual · tap REC during a call	ম্যানুয়াল · কলের সময় REC চাপুন
+Measuring…	মাপা হচ্ছে…
+Merge	একত্র করুন
+Microphone access is turned off. Open Settings, then Permissions, and allow Microphone to make calls.	মাইক্রোফোনের অনুমতি বন্ধ। কল করতে সেটিংস খুলে Permissions-এ গিয়ে Microphone চালু করুন।
+Microphone, contacts, notifications, nearby devices	মাইক্রোফোন, কন্টাক্ট, নোটিফিকেশন, কাছের ডিভাইস
+Microphone: to talk during calls. Contacts: to show names (optional). Notifications: for incoming and ongoing calls. Nearby devices: for Bluetooth headsets (optional). Install apps: to install Abs Phone updates you choose to download.	মাইক্রোফোন: কলে কথা বলতে। কন্টাক্ট: নাম দেখাতে (ঐচ্ছিক)। নোটিফিকেশন: ইনকামিং ও চলমান কলের জন্য। কাছের ডিভাইস: ব্লুটুথ হেডসেটের জন্য (ঐচ্ছিক)। অ্যাপ ইনস্টল: আপনার বেছে নেওয়া Abs Phone আপডেট ইনস্টল করতে।
+Minimise call screen	কল স্ক্রিন ছোট করুন
+Missed	মিসড
+Missed call	মিসড কল
+Mobile	মোবাইল
+Mobile data	মোবাইল ডেটা
+More	আরও
+Mute	মিউট
+Name	নাম
+Name (optional)	নাম (ঐচ্ছিক)
+Needs access to contacts	কন্টাক্টের অনুমতি দরকার
+Network	নেটওয়ার্ক
+New SIP account	নতুন SIP অ্যাকাউন্ট
+New contact	নতুন কন্টাক্ট
+No browser available	কোনো ব্রাউজার নেই
+No calls match this filter.	এই ফিল্টারে কোনো কল নেই।
+No connection	সংযোগ নেই
+No contacts	কোনো কন্টাক্ট নেই
+No contacts app available	কোনো কন্টাক্ট অ্যাপ নেই
+No email app found	কোনো ইমেইল অ্যাপ পাওয়া যায়নি
+No errors since the app started	অ্যাপ চালুর পর কোনো ত্রুটি নেই
+No other calls	অন্য কোনো কল নেই
+No proximity sensor / screen-off lock on this device	এই ফোনে প্রক্সিমিটি সেন্সর / স্ক্রিন-অফ লক নেই
+No recent calls	সাম্প্রতিক কোনো কল নেই
+No recordings yet	এখনো কোনো রেকর্ডিং নেই
+No results	কোনো ফল নেই
+No ringtone picker available	রিংটোন বাছাইয়ের অ্যাপ নেই
+No signal	সিগন্যাল নেই
+No speed dial yet.\nAdd one in Settings › Speed dial.	এখনো স্পিড ডায়াল নেই।\nসেটিংস › স্পিড ডায়াল থেকে যোগ করুন।
+None	নেই
+Not allowed · calls show only as a notification. Tap to allow.	অনুমতি নেই · কল শুধু নোটিফিকেশনে দেখাবে। অনুমতি দিতে চাপুন।
+Not connected	সংযুক্ত নয়
+Not in contacts	কন্টাক্টে নেই
+Not now	এখন না
+Not registered	রেজিস্টার্ড নয়
+Not registered – the call may fail	রেজিস্টার্ড নয় – কল ব্যর্থ হতে পারে
+Not running while the app is closed	অ্যাপ বন্ধ থাকলে চালু থাকে না
+Not set	সেট করা নেই
+Not set up	সেটআপ করা নেই
+Nothing here	এখানে কিছু নেই
+Notifications	নোটিফিকেশন
+Number	নম্বর
+Number blocked	নম্বর ব্লক হয়েছে
+Number or SIP address	নম্বর বা SIP ঠিকানা
+Number unblocked	নম্বর আনব্লক হয়েছে
+Numbers	নম্বর
+OK	ঠিক আছে
+Off · connected only while the app is open	বন্ধ · অ্যাপ খোলা থাকলেই কেবল সংযুক্ত
+Offline	অফলাইন
+On hold	হোল্ডে
+On · stays connected for incoming calls	চালু · ইনকামিং কলের জন্য সংযুক্ত থাকে
+Ongoing calls	চলমান কল
+Open Settings	সেটিংস খুলুন
+Optimised · Android may stop the app to save battery. Tap to allow.	অপটিমাইজড · ব্যাটারি বাঁচাতে Android অ্যাপ বন্ধ করতে পারে। অনুমতি দিতে চাপুন।
+Orange	কমলা
+Other	অন্যান্য
+Out-of-band SIP INFO messages	আউট-অফ-ব্যান্ড SIP INFO বার্তা
+Outgoing	আউটগোয়িং
+Outgoing call	আউটগোয়িং কল
+PDF or CSV	PDF বা CSV
+Packet loss	প্যাকেট লস
+Paste	পেস্ট
+Pause	থামান
+Permissions	অনুমতি
+Phone	ফোন
+Phone number	ফোন নম্বর
+Phone numbers	ফোন নম্বর
+Phone ringtone	ফোনের রিংটোন
+Pink	গোলাপি
+Play	চালান
+Play a tone when you press keys	কী চাপলে টোন বাজবে
+Playback error	চালাতে সমস্যা
+Poor	দুর্বল
+Port	পোর্ট
+Port must be between 1 and 65535	পোর্ট ১ থেকে ৬৫৫৩৫-এর মধ্যে হতে হবে
+Privacy policy	গোপনীয়তা নীতি
+Proximity	প্রক্সিমিটি
+Purple	বেগুনি
+Recent calls	সাম্প্রতিক কল
+Recently blocked	সম্প্রতি ব্লক করা
+Recents	সাম্প্রতিক
+Reconnect	আবার সংযোগ করুন
+Recording could not be saved	রেকর্ডিং সেভ করা যায়নি
+Recording delete failed	রেকর্ডিং মোছা যায়নি
+Recording is manual: tap REC on the call screen. A REC indicator shows while a call is recorded. Recording laws vary, so let the other person know when required.	রেকর্ডিং ম্যানুয়াল: কল স্ক্রিনে REC চাপুন। রেকর্ড চলার সময় REC চিহ্ন দেখায়। দেশভেদে আইন আলাদা, তাই প্রয়োজন হলে অন্যজনকে জানান।
+Recording notice	রেকর্ডিং নোটিশ
+Recording saved	রেকর্ডিং সেভ হয়েছে
+Recording starts once the call is connected	কল সংযুক্ত হলে রেকর্ডিং শুরু হবে
+Recording works on a single call	রেকর্ডিং শুধু একটি কলে কাজ করে
+Recordings	রেকর্ডিং
+Reduces echo on speaker calls	স্পিকারে কলের প্রতিধ্বনি কমায়
+Refresh	রিফ্রেশ
+Refreshing…	রিফ্রেশ হচ্ছে…
+Register with the server again	সার্ভারে আবার রেজিস্টার করুন
+Registered	রেজিস্টার্ড
+Registering	রেজিস্টার হচ্ছে
+Registration	রেজিস্ট্রেশন
+Registration failed	রেজিস্ট্রেশন ব্যর্থ
+Registration status	রেজিস্ট্রেশন অবস্থা
+Registration, network quality and SIP errors	রেজিস্ট্রেশন, নেটওয়ার্কের মান ও SIP ত্রুটি
+Registration, network quality, SIP errors	রেজিস্ট্রেশন, নেটওয়ার্কের মান, SIP ত্রুটি
+Remind me to tell the other person before recording	রেকর্ডের আগে অন্যজনকে জানাতে মনে করিয়ে দিন
+Remove	সরান
+Remove from favourites	ফেভারিট থেকে সরান
+Restore	রিস্টোর
+Restore from file	ফাইল থেকে রিস্টোর
+Resume	আবার চালু করুন
+Return to call	কলে ফিরে যান
+Ringing…	রিং হচ্ছে…
+Ringtone	রিংটোন
+Round-trip delay	রাউন্ড-ট্রিপ বিলম্ব
+SIP account	SIP অ্যাকাউন্ট
+SIP accounts, contacts and settings	SIP অ্যাকাউন্ট, কন্টাক্ট ও সেটিংস
+SIP accounts, contacts and settings in one file	SIP অ্যাকাউন্ট, কন্টাক্ট ও সেটিংস এক ফাইলে
+SIP address	SIP ঠিকানা
+SIP call	SIP কল
+SIP destination	SIP গন্তব্য
+SIP domain / server	SIP ডোমেইন / সার্ভার
+SIP engine is not started	SIP ইঞ্জিন চালু হয়নি
+SIP errors	SIP ত্রুটি
+SIP password	SIP পাসওয়ার্ড
+SIP username	SIP ইউজারনেম
+Save	সেভ
+Save and register	সেভ ও রেজিস্টার করুন
+Save and use	সেভ করে ব্যবহার করুন
+Search	খুঁজুন
+Search Abs Phone	Abs Phone-এ খুঁজুন
+Search contacts	কন্টাক্ট খুঁজুন
+Selected	নির্বাচিত
+Server	সার্ভার
+Server must be a host name or IP address	সার্ভার হোস্ট নাম বা IP ঠিকানা হতে হবে
+Server problem — try again later	সার্ভারে সমস্যা — পরে আবার চেষ্টা করুন
+Server reply	সার্ভারের উত্তর
+Set up your SIP account first	আগে SIP অ্যাকাউন্ট সেটআপ করুন
+Settings	সেটিংস
+Share	শেয়ার
+Share recording	রেকর্ডিং শেয়ার করুন
+Show balance	ব্যালেন্স দেখান
+Show calls over the lock screen	লক স্ক্রিনের ওপর কল দেখান
+Show password	পাসওয়ার্ড দেখান
+Shown live during a call	কলের সময় সরাসরি দেখায়
+Shown while Abs Phone stays connected in the background	Abs Phone ব্যাকগ্রাউন্ডে সংযুক্ত থাকলে দেখায়
+Spam filter	স্প্যাম ফিল্টার
+Speaker	স্পিকার
+Speaker off	স্পিকার বন্ধ
+Speed dial	স্পিড ডায়াল
+Speed dial widget	স্পিড ডায়াল উইজেট
+Status	অবস্থা
+Stop	বন্ধ
+Stop REC	REC বন্ধ
+Storage	স্টোরেজ
+Summary	সারসংক্ষেপ
+Support	সাপোর্ট
+Swap	বদলান
+System default	সিস্টেম ডিফল্ট
+Tap REC during a call. Recordings are saved privately on this phone and appear here.	কলের সময় REC চাপুন। রেকর্ডিং এই ফোনে গোপনে সেভ হয় এবং এখানে দেখায়।
+Tap to use this account	এই অ্যাকাউন্ট ব্যবহার করতে চাপুন
+Teal	টিল
+The call in progress	চলমান কল
+The downloaded file is not Abs Phone	ডাউনলোড করা ফাইলটি Abs Phone নয়
+The downloaded file is not a valid app	ডাউনলোড করা ফাইলটি সঠিক অ্যাপ নয়
+The launcher may take a moment to update	লঞ্চার আপডেট হতে একটু সময় লাগতে পারে
+Theme colour	থিম রং
+There are no calls to export yet.	এক্সপোর্ট করার মতো কোনো কল এখনো নেই।
+They will be removed from your call history.	এগুলো কল হিস্টরি থেকে সরানো হবে।
+This is not an Abs Phone backup file	এটি Abs Phone-এর ব্যাকআপ ফাইল নয়
+This recording no longer exists	এই রেকর্ডিং আর নেই
+This recording will be permanently deleted from this phone.	এই রেকর্ডিং ফোন থেকে স্থায়ীভাবে মুছে যাবে।
+This version is already installed	এই ভার্সন ইতিমধ্যে ইনস্টল করা
+Tint accents with your wallpaper colours	ওয়ালপেপারের রঙে অ্যাকসেন্ট রাঙান
+To ring for incoming SIP calls when the app is closed, Abs Phone keeps its connection open with a small, silent notification. This uses a little battery. Next, Android may ask to let Abs Phone run without battery restrictions.	অ্যাপ বন্ধ থাকলেও ইনকামিং SIP কলে রিং দিতে Abs Phone একটি ছোট নীরব নোটিফিকেশন দিয়ে সংযোগ খোলা রাখে। এতে সামান্য ব্যাটারি খরচ হয়। এরপর Android ব্যাটারি সীমাবদ্ধতা ছাড়া Abs Phone চালাতে অনুমতি চাইতে পারে।
+Today	আজ
+Touch and hold 2–9 on the keypad to call	কল করতে কীপ্যাডে ২–৯ চেপে ধরুন
+Touch and hold your home screen › Widgets › Abs Phone	হোম স্ক্রিন চেপে ধরুন › উইজেট › Abs Phone
+Transfer	ট্রান্সফার
+Transfer call	কল ট্রান্সফার
+Transfer call to	কল ট্রান্সফার করুন
+Transfer failed	ট্রান্সফার ব্যর্থ
+Transferring…	ট্রান্সফার হচ্ছে…
+Transport	ট্রান্সপোর্ট
+Try a different name or number.	অন্য নাম বা নম্বর দিয়ে চেষ্টা করুন।
+Try again	আবার চেষ্টা করুন
+Turn on	চালু করুন
+Turn on background operation?	ব্যাকগ্রাউন্ডে চালু রাখবেন?
+Two calls are already in progress	ইতিমধ্যে দুটি কল চলছে
+Type	ধরন
+Unauthorized	অনুমোদিত নয়
+Unblock	আনব্লক
+Unblock number	নম্বর আনব্লক করুন
+Unknown	অজানা
+Unmute	আনমিউট
+Unregister	আনরেজিস্টার
+Unrestricted · Android is less likely to stop the app	Unrestricted · Android অ্যাপ বন্ধ করার সম্ভাবনা কম
+Update available	আপডেট এসেছে
+Update now	এখনই আপডেট করুন
+Update required	আপডেট আবশ্যক
+Updated 	আপডেট: 
+Updates download and install inside the app	আপডেট অ্যাপের ভেতরেই ডাউনলোড ও ইনস্টল হয়
+Use a Bluetooth headset	ব্লুটুথ হেডসেট ব্যবহার করুন
+Use more than one account	একাধিক অ্যাকাউন্ট ব্যবহার করুন
+Use this account	এই অ্যাকাউন্ট ব্যবহার করুন
+Username	ইউজারনেম
+Username must not contain spaces or @	ইউজারনেমে স্পেস বা @ থাকা যাবে না
+Wait until the call is connected	কল সংযুক্ত হওয়া পর্যন্ত অপেক্ষা করুন
+Website password (for balance)	ওয়েবসাইট পাসওয়ার্ড (ব্যালেন্সের জন্য)
+Welcome to Abs Phone	Abs Phone-এ স্বাগতম
+What Abs Phone stores and sends	Abs Phone কী রাখে ও পাঠায়
+What is sent over the internet	ইন্টারনেটে কী পাঠানো হয়
+What stays on your phone	আপনার ফোনে কী থাকে
+Wi-Fi	Wi-Fi
+Wired headset	তারযুক্ত হেডসেট
+Wrong website password — enter the correct website password for balance	ওয়েবসাইট পাসওয়ার্ড ভুল — ব্যালেন্সের জন্য সঠিক ওয়েবসাইট পাসওয়ার্ড দিন
+Yesterday	গতকাল
+You can delete recordings and call history in the app. Uninstalling Abs Phone removes all its data from this phone.	অ্যাপেই রেকর্ডিং ও কল হিস্টরি মুছতে পারবেন। Abs Phone আনইনস্টল করলে এই ফোন থেকে এর সব ডেটা মুছে যায়।
+Your SIP account details, contacts shown in the app, call history, favourites, speed dial, blocking rules, settings and call recordings are stored only on this phone. Your SIP password and website password are encrypted with a key kept in the Android Keystore.	আপনার SIP অ্যাকাউন্টের তথ্য, অ্যাপে দেখানো কন্টাক্ট, কল হিস্টরি, ফেভারিট, স্পিড ডায়াল, ব্লক নিয়ম, সেটিংস ও কল রেকর্ডিং শুধু এই ফোনেই থাকে। SIP পাসওয়ার্ড ও ওয়েবসাইট পাসওয়ার্ড Android Keystore-এ রাখা কী দিয়ে এনক্রিপ্ট করা।
+Your SIP and website passwords are encrypted on this device with the Android Keystore.	আপনার SIP ও ওয়েবসাইট পাসওয়ার্ড এই ফোনে Android Keystore দিয়ে এনক্রিপ্ট করা।
+Your recordings and call history are not part of the backup. Contacts are handed to your Contacts app for import.	রেকর্ডিং ও কল হিস্টরি ব্যাকআপে থাকে না। কন্টাক্ট ইমপোর্টের জন্য আপনার Contacts অ্যাপে দেওয়া হয়।
+amarip.net balance on the keypad (optional)	কীপ্যাডে amarip.net ব্যালেন্স (ঐচ্ছিক)
+Donate	ডোনেট
+Support Abs Phone · PayPal or Bangladesh	Abs Phone-কে সহায়তা করুন · PayPal বা বাংলাদেশ
+Abs Phone is free, with no ads. If it helps you, a donation keeps it going.	Abs Phone ফ্রি, কোনো বিজ্ঞাপন নেই। অ্যাপটি কাজে লাগলে আপনার ডোনেশন এটিকে চালু রাখতে সাহায্য করবে।
+Worldwide payment	বিশ্বের যেকোনো জায়গা থেকে পেমেন্ট
+Pay from anywhere in the world with PayPal	PayPal দিয়ে বিশ্বের যেকোনো জায়গা থেকে পেমেন্ট করুন
+Payment from Bangladesh	বাংলাদেশ থেকে পেমেন্ট
+Scan the QR code with bKash or any banking app	বিকাশ বা যেকোনো ব্যাংকিং অ্যাপ দিয়ে QR কোড স্ক্যান করুন
+Donate with PayPal from any country.	যেকোনো দেশ থেকে PayPal দিয়ে ডোনেট করুন।
+Open PayPal	PayPal খুলুন
+Close	বন্ধ করুন
+Copy link	লিংক কপি করুন
+Copy number	নম্বর কপি করুন
+Scan with bKash or any app that supports Bangla QR, or Send Money to the bKash number.	বিকাশ বা Bangla QR সমর্থিত যেকোনো অ্যাপ দিয়ে স্ক্যান করুন, অথবা বিকাশ নম্বরে সেন্ড মানি করুন।

@@ -12,11 +12,10 @@ import android.widget.RemoteViews
 import com.example.sipdialer.MainActivity
 import com.example.sipdialer.R
 import com.example.sipdialer.data.preferences.AppPreferences
-import com.example.sipdialer.premium.PremiumManager
 
 /**
- * Home-screen speed-dial widget (Premium). Shows the first four speed-dial entries; a tap starts
- * the call through the app. Free users see a prompt that opens the Premium screen.
+ * Home-screen speed-dial widget. Shows the first four speed-dial entries; a tap starts
+ * the call through the app.
  */
 class SpeedDialWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -26,7 +25,7 @@ class SpeedDialWidget : AppWidgetProvider() {
     companion object {
         private val ITEMS = intArrayOf(R.id.widget_item1, R.id.widget_item2, R.id.widget_item3, R.id.widget_item4)
 
-        /** Redraws every placed widget (after speed dial or Premium changes). */
+        /** Redraws every placed widget (after speed dial changes). */
         fun refresh(context: Context) {
             val mgr = AppWidgetManager.getInstance(context) ?: return
             val ids = runCatching { mgr.getAppWidgetIds(ComponentName(context, SpeedDialWidget::class.java)) }.getOrNull() ?: return
@@ -37,7 +36,6 @@ class SpeedDialWidget : AppWidgetProvider() {
 
         private fun build(context: Context): RemoteViews {
             AppPreferences.init(context)
-            PremiumManager.init(context)
             val v = RemoteViews(context.packageName, R.layout.widget_speed_dial)
             val open = PendingIntent.getActivity(
                 context, 100, Intent(context, MainActivity::class.java),
@@ -45,16 +43,6 @@ class SpeedDialWidget : AppWidgetProvider() {
             )
             v.setOnClickPendingIntent(R.id.widget_title, open)
             ITEMS.forEach { v.setViewVisibility(it, View.GONE) }
-            if (!PremiumManager.isPremium) {
-                val premium = PendingIntent.getActivity(
-                    context, 101, Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PREMIUM),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                v.setViewVisibility(R.id.widget_empty, View.VISIBLE)
-                v.setTextViewText(R.id.widget_empty, "Speed dial widget is a Premium feature.\nTap to unlock.")
-                v.setOnClickPendingIntent(R.id.widget_empty, premium)
-                return v
-            }
             val entries = AppPreferences.settings.value.speedDial.toSortedMap().entries.take(ITEMS.size)
             if (entries.isEmpty()) {
                 v.setViewVisibility(R.id.widget_empty, View.VISIBLE)

@@ -41,7 +41,7 @@ import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -103,15 +103,15 @@ private fun callerIdentity(ui: SipUiState): Pair<String, String?> {
 }
 
 @Composable
-fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Unit = {}, onPremium: () -> Unit = {}) {
-    val premium by com.example.sipdialer.premium.PremiumManager.state.collectAsState()
+fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Unit = {}) {
     val quality by SipManager.callQuality.collectAsState()
     var addCallDialog by remember { mutableStateOf(false) }
     var transferDialog by remember { mutableStateOf(false) }
     var attendedConfirm by remember { mutableStateOf(false) }
     var recNotice by remember { mutableStateOf(false) }
+    var recNoticeOff by remember { mutableStateOf(false) }
     val twoCalls = ui.otherState != null
-    fun gated(block: () -> Unit) { if (premium.isPremium) block() else onPremium() }
+    fun gated(block: () -> Unit) = block()
     val (name0, photo) = callerIdentity(ui)
     val name = if (ui.inConference) "Conference" else name0
     var showKeypad by remember { mutableStateOf(false) }
@@ -154,7 +154,7 @@ fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Un
                 ) { Icon(Icons.Rounded.KeyboardArrowDown, "Minimise call screen", tint = Color.White, modifier = Modifier.size(28.dp)) }
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(com.example.sipdialer.ui.components.qualityLabel(quality?.bars).takeIf { connected } ?: "", color = White70, fontSize = 12.sp)
+                    Text(if (connected || quality?.bars != null) com.example.sipdialer.ui.components.qualityLabel(quality?.bars) else "", color = White70, fontSize = 12.sp)
                     Spacer(Modifier.width(8.dp))
                     com.example.sipdialer.ui.components.SignalBars(quality?.bars, onDark = true)
                 }
@@ -241,7 +241,7 @@ fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Un
                             ControlButton(if (ui.isOnHold) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (ui.isOnHold) "Resume" else "Hold", ui.isOnHold, enabled = connected && !ui.inConference) {
                                 SipManager.toggleHold()
                             }
-                            // Manual recording only (Premium); the REC badge above shows while it runs.
+                            // Manual recording only; the REC badge above shows while it runs.
                             ControlButton(Icons.Rounded.RadioButtonChecked, if (ui.isRecording) "Stop REC" else "REC", ui.isRecording, activeColor = Color(0xFFFF5A52), enabled = connected && !twoCalls) {
                                 gated { if (!ui.isRecording && !settings.recNoticeShown) recNotice = true else SipManager.toggleRecording() }
                             }
@@ -296,12 +296,27 @@ fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Un
         if (recNotice) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { recNotice = false },
-                title = { Text("Record this call?") },
-                text = { Text("A REC indicator stays on screen while recording. Recording laws differ by country: you may need to tell the other person. Recordings stay private on this phone.") },
+                title = { Text("Recording notice") },
+                text = {
+                    Column {
+                        Text("Before you record, tell the other person that this call is being recorded. In many countries recording a call without consent is against the law, and you are responsible for following it.")
+                        Spacer(Modifier.height(10.dp))
+                        Text("A REC indicator stays on screen while recording. Recordings are saved only on this phone and are never uploaded.")
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 8.dp).clickable { recNoticeOff = !recNoticeOff },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            androidx.compose.material3.Checkbox(checked = recNoticeOff, onCheckedChange = { recNoticeOff = it })
+                            Text("Don't show this again")
+                        }
+                    }
+                },
                 confirmButton = {
                     androidx.compose.material3.TextButton(onClick = {
-                        recNotice = false; com.example.sipdialer.data.preferences.AppPreferences.markRecNoticeShown(); SipManager.toggleRecording()
-                    }) { Text("Start recording") }
+                        recNotice = false
+                        if (recNoticeOff) com.example.sipdialer.data.preferences.AppPreferences.markRecNoticeShown()
+                        SipManager.toggleRecording()
+                    }) { Text("I'll inform them · Record") }
                 },
                 dismissButton = { androidx.compose.material3.TextButton(onClick = { recNotice = false }) { Text("Cancel") } },
                 shape = RoundedCornerShape(28.dp)

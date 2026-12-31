@@ -15,7 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,11 +41,7 @@ fun PermissionGateScreen(permanentlyDenied: Boolean, onRequest: () -> Unit, onOp
                 if (permanentlyDenied)
                     "Microphone access is turned off. Open Settings, then Permissions, and allow Microphone to make calls."
                 else
-                    "Abs Phone will ask for a few permissions next:\n\n" +
-                        "Microphone – required, so the other person can hear you.\n" +
-                        "Contacts – optional, to show names and search your contacts.\n" +
-                        "Notifications – optional, for incoming and ongoing calls.\n" +
-                        "Nearby devices – optional, to use Bluetooth headsets for calls.",
+                    "Abs Phone will ask for a few permissions next:\n\nMicrophone – required, so the other person can hear you.\nContacts – optional, to show names and search your contacts.\nNotifications – optional, for incoming and ongoing calls.\nNearby devices – optional, to use Bluetooth headsets for calls.",
                 style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, textAlign = if (permanentlyDenied) TextAlign.Center else TextAlign.Start
             )
         }

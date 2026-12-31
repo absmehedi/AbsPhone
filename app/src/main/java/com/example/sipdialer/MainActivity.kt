@@ -60,8 +60,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         AppPreferences.init(applicationContext)
-        // Premium is decided by re-verifying the stored signed code (never by a plain flag).
-        com.example.sipdialer.premium.PremiumManager.init(applicationContext)
+        com.example.sipdialer.ui.i18n.I18n.init(applicationContext)
         com.example.sipdialer.data.blocking.CallBlocker.init(applicationContext)
         // Shows the last known balance instantly; a fresh one is fetched in the background.
         BalanceManager.init(applicationContext)
@@ -83,11 +82,12 @@ class MainActivity : ComponentActivity() {
             val settings by AppPreferences.settings.collectAsStateWithLifecycle()
             val update by UpdateChecker.state.collectAsStateWithLifecycle()
             val sip by SipManager.state.collectAsStateWithLifecycle()
-            val premium by com.example.sipdialer.premium.PremiumManager.state.collectAsStateWithLifecycle()
             AbsPhoneTheme(
                 mode = settings.themeMode, dynamicColor = settings.dynamicColor,
-                accent = if (premium.isPremium) settings.accent else com.example.sipdialer.data.preferences.AccentOption.Default
+                accent = settings.accent
             ) {
+              // Changing the language in Settings redraws every screen in the new language.
+              androidx.compose.runtime.CompositionLocalProvider(com.example.sipdialer.ui.i18n.LocalAppLanguage provides settings.language) {
                 val u = update
                 // A forced update blocks the app, but never interrupts a call in progress.
                 if (u is UpdateState.Forced && sip.callState == CallUiState.Idle) {
@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
                         onOpenSettings = { openAppSettings() }
                     )
                 }
+              }
             }
         }
     }
@@ -151,16 +152,10 @@ class MainActivity : ComponentActivity() {
                 i.action = null
                 com.example.sipdialer.ui.navigation.AppNav.callMinimized = false
             }
-            ACTION_OPEN_PREMIUM -> {
-                i.action = null
-                com.example.sipdialer.ui.navigation.AppNav.openPremium = true
-            }
             ACTION_WIDGET_CALL -> {
                 val number = i.data?.schemeSpecificPart.orEmpty()
                 i.action = null
-                if (!com.example.sipdialer.premium.PremiumManager.isPremium) {
-                    com.example.sipdialer.ui.navigation.AppNav.openPremium = true
-                } else if (number.isNotBlank()) {
+                if (number.isNotBlank()) {
                     if (SipManager.isStarted) SipManager.call(number) else pendingWidgetCall = number
                 }
             }
@@ -256,7 +251,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_ANSWER = "com.example.sipdialer.ANSWER"
         const val ACTION_SHOW_CALL = "com.example.sipdialer.SHOW_CALL"
-        const val ACTION_OPEN_PREMIUM = "com.example.sipdialer.OPEN_PREMIUM"
         const val ACTION_WIDGET_CALL = "com.example.sipdialer.WIDGET_CALL"
         private const val BT_CONNECT = "android.permission.BLUETOOTH_CONNECT"
     }

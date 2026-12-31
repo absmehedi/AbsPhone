@@ -7,7 +7,7 @@ import com.example.sipdialer.data.preferences.AppIconOption
 import com.example.sipdialer.data.preferences.AppPreferences
 
 /**
- * Premium launcher icon: one <activity-alias> per icon in the manifest, exactly one enabled.
+ * Launcher icon: one <activity-alias> per icon in the manifest, exactly one enabled.
  * Some launchers take a few seconds to show the new icon.
  */
 object AppIconManager {

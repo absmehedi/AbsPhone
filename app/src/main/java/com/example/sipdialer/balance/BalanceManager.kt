@@ -23,7 +23,7 @@ data class BalanceUiState(
     val currency: String = "BDT",
     val updatedAtMs: Long = 0L,
     val loading: Boolean = false,
-    /** Friendly bilingual message for the last failure, or null. */
+    /** Friendly message for the last failure, or null. */
     val error: String? = null
 ) {
     val formatted: String?
@@ -116,7 +116,7 @@ object BalanceManager {
 
     /** After a call ends, give the billing server a moment to deduct the cost, then refresh. */
     fun onCallEnded() {
-        if (!_state.value.configured) return
+        if (!_state.value.configured || !com.example.sipdialer.data.preferences.AppPreferences.settings.value.balanceEnabled) return
         scope.launch {
             delay(2_500)
             refresh(force = true)
@@ -127,6 +127,8 @@ object BalanceManager {
         val p = prefs ?: return
         val st = _state.value
         if (!st.configured) return
+        // The balance is optional: nothing is fetched while it is turned off in Settings.
+        if (!com.example.sipdialer.data.preferences.AppPreferences.settings.value.balanceEnabled) return
         if (job?.isActive == true) return // one request at a time
         if (!force && st.error == null && System.currentTimeMillis() - st.updatedAtMs < MIN_AUTO_INTERVAL_MS) return
 
@@ -186,11 +188,11 @@ object BalanceManager {
         val failure = (e as? AmaripBalanceApi.BalanceException)?.failure ?: AmaripBalanceApi.Failure.Server
         return when (failure) {
             AmaripBalanceApi.Failure.WrongPassword ->
-                "ওয়েবসাইট পাসওয়ার্ড ভুল — ব্যালেন্সের জন্য সঠিক ওয়েবসাইট পাসওয়ার্ড দিন\nWrong website password — enter the correct website password for balance"
+                "Wrong website password — enter the correct website password for balance"
             AmaripBalanceApi.Failure.Network ->
-                "amarip.net-এ পৌঁছানো যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন\nCould not reach amarip.net — check the internet connection and try again"
+                "Could not reach amarip.net — check the internet connection and try again"
             AmaripBalanceApi.Failure.Unauthorized, AmaripBalanceApi.Failure.Server, AmaripBalanceApi.Failure.BadResponse ->
-                "সার্ভারে সমস্যা — পরে আবার চেষ্টা করুন\nServer problem — try again later"
+                "Server problem — try again later"
         }
     }
 }

@@ -228,7 +228,7 @@ class SipCallService : Service() {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
-    private fun person(name: String): Person = Person.Builder().setName(name.ifBlank { "Unknown" }).setImportant(true).build()
+    private fun person(name: String): Person = Person.Builder().setName(name.ifBlank { com.example.sipdialer.ui.i18n.tr("Unknown") }).setImportant(true).build()
 
     /** The foreground notification: idle connection status, or the call in progress. */
     private fun buildMain(m: NotifModel, callStyle: Boolean = true): Notification {
@@ -236,10 +236,10 @@ class SipCallService : Service() {
         val idle = m.callState == CallUiState.Idle || m.callState == CallUiState.Incoming
         if (idle) {
             val text = when (m.registration) {
-                RegistrationUiState.Registered -> "Connected · ready for calls"
-                RegistrationUiState.Registering -> "Connecting…"
-                RegistrationUiState.Failed -> "Registration failed"
-                RegistrationUiState.Unregistered -> "Not registered"
+                RegistrationUiState.Registered -> com.example.sipdialer.ui.i18n.tr("Connected · ready for calls")
+                RegistrationUiState.Registering -> com.example.sipdialer.ui.i18n.tr("Connecting…")
+                RegistrationUiState.Failed -> com.example.sipdialer.ui.i18n.tr("Registration failed")
+                RegistrationUiState.Unregistered -> com.example.sipdialer.ui.i18n.tr("Not registered")
             }
             return NotificationCompat.Builder(this, BACKGROUND_CHANNEL_ID)
                 .setSmallIcon(com.example.sipdialer.R.drawable.ic_stat_phone)
@@ -255,10 +255,10 @@ class SipCallService : Service() {
         }
 
         val status = when (m.callState) {
-            CallUiState.Outgoing -> "Calling…"
-            CallUiState.Ringing -> "Ringing…"
-            CallUiState.OnHold -> "On hold"
-            else -> "Call in progress"
+            CallUiState.Outgoing -> com.example.sipdialer.ui.i18n.tr("Calling…")
+            CallUiState.Ringing -> com.example.sipdialer.ui.i18n.tr("Ringing…")
+            CallUiState.OnHold -> com.example.sipdialer.ui.i18n.tr("On hold")
+            else -> com.example.sipdialer.ui.i18n.tr("Call in progress")
         }
         val b = NotificationCompat.Builder(this, ONGOING_CHANNEL_ID)
             .setSmallIcon(com.example.sipdialer.R.drawable.ic_stat_phone)
@@ -273,12 +273,12 @@ class SipCallService : Service() {
             b.setUsesChronometer(true).setWhen(System.currentTimeMillis() - SipManager.currentCallDuration() * 1000L).setShowWhen(true)
         }
         val hangUp = serviceIntent(ACTION_HANGUP, 3)
-        b.addAction(0, if (m.muted) "Unmute" else "Mute", serviceIntent(ACTION_MUTE, 4))
-        b.addAction(0, if (m.route == AudioRoute.Speaker) "Speaker off" else "Speaker", serviceIntent(ACTION_SPEAKER, 5))
+        b.addAction(0, if (m.muted) com.example.sipdialer.ui.i18n.tr("Unmute") else com.example.sipdialer.ui.i18n.tr("Mute"), serviceIntent(ACTION_MUTE, 4))
+        b.addAction(0, if (m.route == AudioRoute.Speaker) com.example.sipdialer.ui.i18n.tr("Speaker off") else com.example.sipdialer.ui.i18n.tr("Speaker"), serviceIntent(ACTION_SPEAKER, 5))
         if (callStyle && Build.VERSION.SDK_INT >= 31) {
             b.setStyle(NotificationCompat.CallStyle.forOngoingCall(person(m.remote), hangUp))
         } else {
-            b.addAction(0, "Hang up", hangUp)
+            b.addAction(0, com.example.sipdialer.ui.i18n.tr("Hang up"), hangUp)
         }
         return b.build()
     }
@@ -304,7 +304,7 @@ class SipCallService : Service() {
         if (callStyle && fullScreen && Build.VERSION.SDK_INT >= 31) {
             b.setStyle(NotificationCompat.CallStyle.forIncomingCall(person(m.remote), decline, answer))
         } else {
-            b.addAction(0, "Decline", decline).addAction(0, "Answer", answer)
+            b.addAction(0, com.example.sipdialer.ui.i18n.tr("Decline"), decline).addAction(0, com.example.sipdialer.ui.i18n.tr("Answer"), answer)
         }
         return b.build()
     }

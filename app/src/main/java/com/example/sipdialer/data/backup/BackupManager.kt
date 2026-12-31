@@ -19,7 +19,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Premium: backup / restore (JSON file chosen by the user) and call-history export (CSV / PDF). */
+/** Backup / restore (JSON file chosen by the user) and call-history export (CSV / PDF). */
 object BackupManager {
 
     private fun stamp(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).format(Date())

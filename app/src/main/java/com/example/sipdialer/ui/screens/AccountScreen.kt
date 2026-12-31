@@ -26,7 +26,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun AccountScreen(ui: SipUiState, actions: AppActions, newAccount: Boolean = false, editId: String? = null) {
     val c = Abs.colors
-    // Default mode edits the account in use; the other modes add or edit another account (Premium).
+    // Default mode edits the account in use; the other modes add or edit another account.
     val mainMode = !newAccount && editId == null
     val saved = remember {
         when {
@@ -80,6 +80,8 @@ fun AccountScreen(ui: SipUiState, actions: AppActions, newAccount: Boolean = fal
     var balanceServer by remember { mutableStateOf(BalanceManager.savedServer()) }
     var showWebsitePassword by remember { mutableStateOf(false) }
     val balance by BalanceManager.state.collectAsStateWithLifecycle()
+    val appSettings by com.example.sipdialer.data.preferences.AppPreferences.settings.collectAsStateWithLifecycle()
+    val showBalance = mainMode && appSettings.balanceEnabled
     var error by remember { mutableStateOf<String?>(null) }
 
     fun config() = SipAccountConfig(username.trim(), password, domain.trim(), port.toIntOrNull() ?: -1, transport)
@@ -170,8 +172,8 @@ fun AccountScreen(ui: SipUiState, actions: AppActions, newAccount: Boolean = fal
             }
         }
         // ---------------- amarip.net balance
-        if (mainMode) item { SectionLabel("Balance") }
-        if (mainMode) item {
+        if (showBalance) item { SectionLabel("Balance (optional)") }
+        if (showBalance) item {
             GroupCard {
                 Field(
                     "Website password (for balance)", websitePassword, { websitePassword = it }, KeyboardType.Password,
@@ -188,13 +190,12 @@ fun AccountScreen(ui: SipUiState, actions: AppActions, newAccount: Boolean = fal
                 Field("Balance website", balanceServer, { balanceServer = it }, KeyboardType.Uri)
             }
             Text(
-                "ব্যালেন্স দেখতে ওয়েবসাইটের পাসওয়ার্ড দিন — এটা ছাড়া ব্যালেন্স দেখাবে না। SIP পাসওয়ার্ড আর ওয়েবসাইট পাসওয়ার্ড একই হলে এখানেও সেটাই লিখুন।\n" +
-                    "Enter the website password for balance — without it, no balance is shown. If it is the same as the SIP password, write it here too.",
+                "Enter your amarip.net website password to see your balance. If it is the same as the SIP password, write it here too. You can turn the balance off in Settings.",
                 style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
                 modifier = Modifier.padding(start = 30.dp, end = 30.dp, top = 8.dp)
             )
         }
-        if (mainMode && balance.configured) {
+        if (showBalance && balance.configured) {
             item {
                 Spacer(Modifier.height(12.dp))
                 GroupCard {
@@ -246,7 +247,7 @@ fun AccountScreen(ui: SipUiState, actions: AppActions, newAccount: Boolean = fal
                     if (problem != null) error = problem else {
                         error = null
                         SipManager.register(cfg)
-                        BalanceManager.saveCredentials(cfg.username, websitePassword, balanceServer)
+                        if (showBalance) BalanceManager.saveCredentials(cfg.username, websitePassword, balanceServer)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

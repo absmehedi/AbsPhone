@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode(val label: String) { System("System default"), Light("Light"), Dark("Dark") }
 
-/** Premium accent colours. Default keeps the original Abs Phone look. */
+/** Accent colours. Default keeps the original Abs Phone look. */
 enum class AccentOption(val label: String, val light: Long, val dark: Long) {
     Default("Blue (default)", 0xFF3E91FF, 0xFF5AA4FF),
     Green("Green", 0xFF22A45D, 0xFF35C86B),
@@ -18,12 +18,15 @@ enum class AccentOption(val label: String, val light: Long, val dark: Long) {
     Teal("Teal", 0xFF0F9D98, 0xFF2CC2BC)
 }
 
-/** Premium launcher icons (activity-alias in the manifest). */
+/** Launcher icons (activity-alias in the manifest). */
 enum class AppIconOption(val label: String, val alias: String) {
     Default("Green (default)", ".LauncherDefault"),
     Blue("Blue", ".LauncherBlue"),
     Dark("Dark", ".LauncherDark")
 }
+
+/** App language. English is the default; Bengali only when chosen in Settings. */
+enum class AppLanguage(val label: String) { English("English"), Bengali("বাংলা (Bengali)") }
 
 enum class DtmfMethod(val label: String, val detail: String) {
     Rfc2833("RFC 2833", "In-band RTP events (recommended)"),
@@ -41,15 +44,18 @@ data class AppSettings(
     /** Keep the SIP connection alive in the background (foreground service). On by default, as in v2.1. */
     val backgroundOperation: Boolean = true,
     val favorites: Set<String> = emptySet(),
-    /** Premium: accent colour, launcher icon, custom ringtone (content URI; null = phone ringtone). */
+    /** Accent colour, launcher icon, custom ringtone (content URI; null = phone ringtone). */
     val accent: AccentOption = AccentOption.Default,
     val appIcon: AppIconOption = AppIconOption.Default,
     val ringtoneUri: String? = null,
     val ringtoneName: String? = null,
-    /** One-time notice before the first manual recording. */
+    /** True once the user chose not to see the recording notice again (shown before every recording until then). */
     val recNoticeShown: Boolean = false,
-    /** Premium speed dial: key '2'..'9' -> "name|number". */
-    val speedDial: Map<Char, String> = emptyMap()
+    /** Speed dial: key '2'..'9' -> "name|number". */
+    val speedDial: Map<Char, String> = emptyMap(),
+    val language: AppLanguage = AppLanguage.English,
+    /** Optional amarip.net balance on the keypad and in the account screen. */
+    val balanceEnabled: Boolean = false
 )
 
 /** App-wide, non-secret preferences, exposed as a [StateFlow] so the UI recomposes on change. */
@@ -77,8 +83,12 @@ object AppPreferences {
             appIcon = enumOr(p.getString("app_icon", null), AppIconOption.Default),
             ringtoneUri = p.getString("ringtone_uri", null),
             ringtoneName = p.getString("ringtone_name", null),
-            recNoticeShown = p.getBoolean("rec_notice_manual", false),
-            speedDial = ('2'..'9').mapNotNull { k -> p.getString("speed_$k", null)?.let { k to it } }.toMap()
+            recNoticeShown = p.getBoolean("rec_notice_off", false),
+            speedDial = ('2'..'9').mapNotNull { k -> p.getString("speed_$k", null)?.let { k to it } }.toMap(),
+            language = enumOr(p.getString("language", null), AppLanguage.English),
+            // Users who already saved a balance password (before this was optional) keep seeing it.
+            balanceEnabled = if (p.contains("balance_enabled")) p.getBoolean("balance_enabled", false)
+                else !context.applicationContext.getSharedPreferences("balance", Context.MODE_PRIVATE).getString("website_password_enc", null).isNullOrEmpty()
         )
     }
 
@@ -109,7 +119,11 @@ object AppPreferences {
         edit { if (uri == null) { remove("ringtone_uri"); remove("ringtone_name") } else { putString("ringtone_uri", uri); putString("ringtone_name", name) } }
         _settings.value = _settings.value.copy(ringtoneUri = uri, ringtoneName = if (uri == null) null else name)
     }
-    fun markRecNoticeShown() { edit { putBoolean("rec_notice_manual", true) }; _settings.value = _settings.value.copy(recNoticeShown = true) }
+    fun setLanguage(l: AppLanguage) { edit { putString("language", l.name) }; _settings.value = _settings.value.copy(language = l) }
+    fun setBalanceEnabled(b: Boolean) { edit { putBoolean("balance_enabled", b) }; _settings.value = _settings.value.copy(balanceEnabled = b) }
+    /** Whether the recording notice is shown before each recording (on until the user turns it off). */
+    fun setRecNoticeEnabled(on: Boolean) { edit { putBoolean("rec_notice_off", !on) }; _settings.value = _settings.value.copy(recNoticeShown = !on) }
+    fun markRecNoticeShown() { edit { putBoolean("rec_notice_off", true) }; _settings.value = _settings.value.copy(recNoticeShown = true) }
 
     /** Speed dial entry for [key] ('2'..'9'); null removes it. Stored as "name|number". */
     fun setSpeedDial(key: Char, name: String?, number: String?) {
@@ -125,7 +139,8 @@ object AppPreferences {
         return mapOf(
             "theme" to s.themeMode.name, "dynamic_color" to s.dynamicColor, "keypad_tones" to s.keypadTones,
             "keypad_haptics" to s.keypadHaptics, "dtmf" to s.dtmfMethod.name, "echo_cancellation" to s.echoCancellation,
-            "background_operation" to s.backgroundOperation, "accent" to s.accent.name, "app_icon" to s.appIcon.name
+            "background_operation" to s.backgroundOperation, "accent" to s.accent.name, "app_icon" to s.appIcon.name,
+            "language" to s.language.name, "balance_enabled" to s.balanceEnabled
         )
     }
 
@@ -140,6 +155,8 @@ object AppPreferences {
             if (m.has("background_operation")) putBoolean("background_operation", m.optBoolean("background_operation"))
             m.optString("accent").takeIf { it.isNotEmpty() }?.let { putString("accent", it) }
             m.optString("app_icon").takeIf { it.isNotEmpty() }?.let { putString("app_icon", it) }
+            m.optString("language").takeIf { it.isNotEmpty() }?.let { putString("language", it) }
+            if (m.has("balance_enabled")) putBoolean("balance_enabled", m.optBoolean("balance_enabled"))
         }
         reload()
     }
@@ -162,7 +179,9 @@ object AppPreferences {
             backgroundOperation = p.getBoolean("background_operation", true),
             accent = enumOr(p.getString("accent", null), AccentOption.Default),
             appIcon = enumOr(p.getString("app_icon", null), AppIconOption.Default),
-            speedDial = ('2'..'9').mapNotNull { k -> p.getString("speed_$k", null)?.let { k to it } }.toMap()
+            speedDial = ('2'..'9').mapNotNull { k -> p.getString("speed_$k", null)?.let { k to it } }.toMap(),
+            language = enumOr(p.getString("language", null), AppLanguage.English),
+            balanceEnabled = p.getBoolean("balance_enabled", _settings.value.balanceEnabled)
         )
     }
 

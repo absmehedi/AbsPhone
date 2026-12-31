@@ -24,7 +24,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -164,9 +164,7 @@ fun BackgroundOperationScreen(settings: AppSettings, actions: AppActions) {
         }
         item {
             Text(
-                "Android can still stop apps, and a force-stopped app can't receive calls until it is opened again. " +
-                    "Some phones (Samsung, Xiaomi, Oppo and others) also have their own battery settings: set Abs Phone to Unrestricted there too. " +
-                    "Active calls are never ended by changing this setting.",
+                "Android can still stop apps, and a force-stopped app can't receive calls until it is opened again. Some phones (Samsung, Xiaomi, Oppo and others) also have their own battery settings: set Abs Phone to Unrestricted there too. Active calls are never ended by changing this setting.",
                 style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
             )
@@ -179,8 +177,7 @@ fun BackgroundOperationScreen(settings: AppSettings, actions: AppActions) {
             title = { Text("Turn on background operation?") },
             text = {
                 Text(
-                    "To ring for incoming SIP calls when the app is closed, Abs Phone keeps its connection open with a small, silent notification. " +
-                        "This uses a little battery. Next, Android may ask to let Abs Phone run without battery restrictions."
+                    "To ring for incoming SIP calls when the app is closed, Abs Phone keeps its connection open with a small, silent notification. This uses a little battery. Next, Android may ask to let Abs Phone run without battery restrictions."
                 )
             },
             confirmButton = {

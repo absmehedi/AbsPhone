@@ -199,7 +199,7 @@ object SipManager {
         val ctx = context.applicationContext
         appContext = ctx
         AppPreferences.init(ctx)
-        com.example.sipdialer.premium.PremiumManager.init(ctx)
+        com.example.sipdialer.ui.i18n.I18n.init(ctx)
         com.example.sipdialer.data.blocking.CallBlocker.init(ctx)
         val factory = Factory.instance()
         // Verbose SIP logs would contain authentication headers, so keep the SDK quiet.
@@ -239,12 +239,12 @@ object SipManager {
         c.useRfc2833ForDtmf = s.dtmfMethod == DtmfMethod.Rfc2833
         c.useInfoForDtmf = s.dtmfMethod == DtmfMethod.SipInfo
         c.isEchoCancellationEnabled = s.echoCancellation
-        // A custom (Premium) ringtone is played by the app itself; otherwise the phone's ringtone.
+        // A custom ringtone is played by the app itself; otherwise the phone's ringtone.
         c.isNativeRingingEnabled = !usesCustomRingtone()
     }
 
     private fun usesCustomRingtone(): Boolean =
-        com.example.sipdialer.premium.PremiumManager.isPremium && AppPreferences.settings.value.ringtoneUri != null
+        AppPreferences.settings.value.ringtoneUri != null
 
     private var ringtone: android.media.Ringtone? = null
 
@@ -373,12 +373,9 @@ object SipManager {
         return ok
     }
 
-    /** Adds another SIP account (Premium; free users keep one). Returns false when refused. */
+    /** Adds another SIP account. Returns false when refused. */
     fun addAccount(cfg: SipAccountConfig, makeActive: Boolean = true): Boolean {
         val list = accounts()
-        if (list.isNotEmpty() && !com.example.sipdialer.premium.PremiumManager.isPremium) {
-            postMessage("Multiple SIP accounts are a Premium feature"); return false
-        }
         cfg.validate()?.let { postMessage(it); return false }
         val enc = SecureStore.encrypt(cfg.password) ?: run { postMessage("Could not store the password securely"); return false }
         val id = "acc" + System.currentTimeMillis()
@@ -405,9 +402,6 @@ object SipManager {
     fun switchAccount(id: String) {
         if (activeCall != null) { postMessage("Finish the call before switching accounts"); return }
         val target = accounts().firstOrNull { it.id == id } ?: return
-        if (id != activeAccountId && accounts().size > 1 && !com.example.sipdialer.premium.PremiumManager.isPremium) {
-            postMessage("Switching SIP accounts is a Premium feature"); return
-        }
         activeAccountId = id
         cachedAccount = target.cfg
         persistAccounts()
@@ -856,10 +850,9 @@ object SipManager {
     /** Seconds since the call was answered (0 before it connects). */
     fun currentCallDuration(): Int = activeCall?.duration ?: 0
 
-    /** Manual recording only (Premium). The call screen always shows a REC badge while it runs. */
+    /** Manual recording only. The call screen always shows a REC badge while it runs. */
     fun toggleRecording() {
         val call = activeCall ?: return
-        if (!com.example.sipdialer.premium.PremiumManager.isPremium) { postMessage("Call recording is a Premium feature"); return }
         if (_state.value.inConference || otherCall != null) { postMessage("Recording works on a single call"); return }
         if (_state.value.callState != CallUiState.Connected && _state.value.callState != CallUiState.OnHold) {
             postMessage("Recording starts once the call is connected")
@@ -951,7 +944,7 @@ object SipManager {
                     val number = call.remoteAddress.username.orEmpty()
                     val reason = com.example.sipdialer.data.blocking.CallBlocker.reasonToBlock(number)
                     if (reason != null) {
-                        // Blocked / spam (Premium): rejected before it rings, and listed in Call blocking.
+                        // Blocked / spam: rejected before it rings, and listed in Call blocking.
                         runCatching { call.decline(Reason.Busy) }
                         com.example.sipdialer.data.blocking.CallBlocker.recordBlocked(number, reason)
                         return
@@ -1009,16 +1002,10 @@ object SipManager {
         if (other.state == Call.State.Paused) runCatching { other.resume() }
     }
 
-    // ------------------------------------------------------------------ transfer & conference (Premium)
-
-    private fun premiumOrMessage(feature: String): Boolean {
-        if (com.example.sipdialer.premium.PremiumManager.isPremium) return true
-        postMessage("$feature is a Premium feature"); return false
-    }
+    // ------------------------------------------------------------------ transfer & conference
 
     /** Puts the current call on hold and dials [rawTarget] as a second call. */
     fun addCall(rawTarget: String) {
-        if (!premiumOrMessage("Add call")) return
         val c = core ?: return
         val current = activeCall ?: return
         if (otherCall != null) { postMessage("Two calls are already in progress"); return }
@@ -1071,7 +1058,6 @@ object SipManager {
 
     /** Merges both calls into a local three-way conference hosted on this phone. */
     fun mergeCalls() {
-        if (!premiumOrMessage("Conference call")) return
         val c = core ?: return
         val a = activeCall ?: return
         val b = otherCall ?: run { postMessage("Add a call first, then merge"); return }
@@ -1092,7 +1078,6 @@ object SipManager {
 
     /** Blind transfer of the current call to [rawTarget] (SIP REFER). */
     fun transferTo(rawTarget: String) {
-        if (!premiumOrMessage("Call transfer")) return
         val call = activeCall ?: return
         val uri = buildTargetUri(rawTarget) ?: run { postMessage("Enter a valid number"); return }
         val address = Factory.instance().createAddress(uri) ?: run { postMessage("Invalid address: $rawTarget"); return }
@@ -1102,7 +1087,6 @@ object SipManager {
 
     /** Attended transfer: connects the held party with the current one, then this phone leaves. */
     fun transferAttended() {
-        if (!premiumOrMessage("Call transfer")) return
         val a = activeCall ?: return
         val b = otherCall ?: return
         val r = runCatching { b.transferToAnother(a) }.getOrDefault(-1)
@@ -1125,7 +1109,36 @@ object SipManager {
     private fun startQualityUpdates() {
         mainHandler.removeCallbacks(qualityTick)
         _quality.value = null
+        // Show the phone's network signal at once, before the call connects.
+        updateQuality()
         mainHandler.postDelayed(qualityTick, 1000)
+    }
+
+    /**
+     * Signal of the phone's own connection (0..4) for the time before the call's audio runs:
+     * Wi-Fi strength from the network, mobile strength from the SIM. Null when Android doesn't say.
+     */
+    private fun networkBars(): Int? {
+        val ctx = appContext ?: return null
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java) ?: return null
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return 0
+        if (!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) return 0
+        if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) {
+            val rssi = if (android.os.Build.VERSION.SDK_INT >= 29) caps.signalStrength else Int.MIN_VALUE
+            val r = if (rssi != Int.MIN_VALUE && rssi < 0) rssi else runCatching {
+                @Suppress("DEPRECATION")
+                ctx.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)?.connectionInfo?.rssi
+            }.getOrNull() ?: return null
+            return when { r >= -55 -> 4; r >= -66 -> 3; r >= -77 -> 2; r >= -88 -> 1; else -> 0 }
+        }
+        if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) && android.os.Build.VERSION.SDK_INT >= 28) {
+            val level = runCatching {
+                ctx.getSystemService(android.telephony.TelephonyManager::class.java)?.signalStrength?.level
+            }.getOrNull()
+            if (level != null) return level.coerceIn(0, 4)
+        }
+        if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) return 4
+        return null
     }
 
     private fun stopQualityUpdates() {
@@ -1154,7 +1167,11 @@ object SipManager {
     private fun updateQuality() {
         val call = activeCall ?: run { _quality.value = null; return }
         val running = call.state == Call.State.StreamsRunning || call.state == Call.State.Updating || call.state == Call.State.UpdatedByRemote
-        if (!running) { _quality.value = null; return }
+        if (!running) {
+            // Calling / ringing: no call audio yet, so show the phone's network signal.
+            _quality.value = CallQuality(networkBars(), -1f, -1f, -1f, -1f, -1f, -1f)
+            return
+        }
         val q = runCatching { call.currentQuality }.getOrDefault(-1f)
         val st = runCatching { call.audioStats }.getOrNull()
         val loss = st?.let { maxOf(it.receiverLossRate, it.localLossRate).coerceAtLeast(0f) } ?: -1f

@@ -38,7 +38,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -142,7 +142,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                 Spacer(Modifier.width(12.dp))
                 RegistrationStatus(ui.registration) { actions.navigate(Route.Account) }
                 Spacer(Modifier.width(6.dp))
-                BalanceChip(balance) {
+                if (settings.balanceEnabled) BalanceChip(balance) {
                     when {
                         !balance.configured -> actions.navigate(Route.Account)
                         balance.error != null && !balance.loading -> { actions.showMessage(balance.error!!); BalanceManager.refreshNow() }
@@ -235,14 +235,12 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     tones = settings.keypadTones,
                     haptics = settings.keypadHaptics,
                     onLongPressZero = { number += "+" },
-                    // Speed dial (Premium): touch and hold 2–9 on an empty number field.
+                    // Speed dial: touch and hold 2–9 on an empty number field.
                     onLongPressDigit = { d ->
                         if (d in '2'..'9' && number.isEmpty()) {
-                            actions.premium {
-                                val raw = settings.speedDial[d]
-                                if (raw != null) actions.call(raw.substringAfter('|'))
-                                else actions.showMessage("No speed dial on $d. Set it in Settings › Speed dial")
-                            }
+                            val raw = settings.speedDial[d]
+                            if (raw != null) actions.call(raw.substringAfter('|'))
+                            else actions.showMessage("No speed dial on $d. Set it in Settings › Speed dial")
                             true
                         } else false
                     }

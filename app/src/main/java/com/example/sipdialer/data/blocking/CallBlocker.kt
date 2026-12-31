@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.example.sipdialer.data.contacts.ContactsRepository
 import com.example.sipdialer.data.contacts.PhoneNumbers
-import com.example.sipdialer.premium.PremiumManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,8 +22,8 @@ data class BlockingState(
 )
 
 /**
- * Premium call blocking / spam filter. Incoming calls that match are declined before the phone
- * rings. Rules only apply while Premium is active.
+ * Call blocking / spam filter. Incoming calls that match are declined before the phone
+ * rings.
  */
 object CallBlocker {
     private const val PREFS = "call_blocking"
@@ -81,7 +80,6 @@ object CallBlocker {
 
     /** Returns why the call should be blocked, or null to let it ring. */
     fun reasonToBlock(number: String): String? {
-        if (!PremiumManager.isPremium) return null
         val s = _state.value
         val n = number.trim()
         val hidden = n.isEmpty() || n.equals("anonymous", true) || n.equals("unknown", true) ||

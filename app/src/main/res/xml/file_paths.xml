@@ -3,4 +3,5 @@
     <external-files-path name="recordings" path="CallRecordings/" />
     <files-path name="recordings_internal" path="CallRecordings/" />
     <cache-path name="export" path="export/" />
+    <cache-path name="updates" path="updates/" />
 </paths>

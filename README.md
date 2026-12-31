@@ -39,7 +39,7 @@ Call over your SIP account with a simple, modern interface, live balance, Blueto
 
 - 🧼 **Clean look.** A simple, modern design with no clutter and no ads. Only what you need to make a call.
 - ⚡ **Light and fast.** A lightweight app built to stay out of your way.
-- 💰 **Live balance.** See your amarip.net balance right on the keypad, without opening another app.
+- 💰 **Live balance (optional).** Turn on Show balance to see your amarip.net balance right on the keypad.
 - 📶 **Live signal bars.** Real call quality at a glance, so you know when the connection is weak.
 - 🎧 **Bluetooth calling.** Use headsets and earbuds, and switch audio output during a call.
 - 🔽 **In-call mini bar.** Minimise a call and keep using the app, with the timer always visible.
@@ -47,9 +47,11 @@ Call over your SIP account with a simple, modern interface, live balance, Blueto
 - 🔔 **Always reachable.** Background operation keeps you ready for incoming calls, or turn it off to save battery.
 - 📴 **Smart screen.** The proximity sensor turns the screen off at your ear, so no accidental taps.
 - 🌗 **Light and dark themes**, haptic feedback and smooth animations.
-- 🔄 **Automatic updates.** The app tells you when a new version is out.
+- 🔄 **In-app updates.** New versions download and install right inside the app.
+- 🌐 **English or Bengali.** Choose the language in Settings.
+- ❤️ **Donate.** Support development with PayPal or Bangla QR.
 
-**AbsPhone Premium** (optional, one-time) unlocks extra features such as call recording, multiple SIP accounts, call transfer and conference. Details are inside the app.
+**Every feature is free.** Call recording, multiple SIP accounts, call transfer, conference, call blocking, speed dial, backup and themes are included for everyone. If you'd like to support development, see **Settings → Donate** in the app.
 
 ## 📲 Install
 
@@ -61,7 +63,7 @@ Call over your SIP account with a simple, modern interface, live balance, Blueto
 
 ## 🔄 Updates
 
-AbsPhone checks for updates automatically when it opens. You can also check any time in **Settings → Check for updates**. When an update is required, the app asks you to install it before continuing, but it never interrupts an active call.
+AbsPhone checks for updates automatically when it opens. You can also check any time in **Settings → Check for updates**. Updates download and install inside the app. When an update is required, the app asks you to install it before continuing, but it never interrupts an active call.
 
 ## 🔐 Permissions
 

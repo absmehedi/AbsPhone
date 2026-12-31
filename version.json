@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 6,
-  "latestVersionName": "3.1",
-  "minVersionCode": 6,
+  "latestVersionCode": 8,
+  "latestVersionName": "3.3",
+  "minVersionCode": 8,
   "apkUrl": "https://github.com/absmehedi/AbsPhone/raw/main/AbsPhone.apk",
-  "changelog": "In-call mini bar: keep using the app during a call. Live call-quality signal bars. Smoother, consistent animations. Update check now shows its result. Developer links in About."
+  "changelog": "Premium is gone: every feature is now free for everyone, for good. New: in-app updates, Donate (PayPal or Bangladesh QR), Bengali language option, privacy policy and a recording notice. Balance is now optional, and signal bars show from the start of a call."
 }

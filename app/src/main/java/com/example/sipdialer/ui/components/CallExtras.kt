@@ -29,7 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,15 +68,22 @@ object Motion {
  * (neutral), never a fake full signal.
  */
 @Composable
-fun SignalBars(bars: Int?, onDark: Boolean, modifier: Modifier = Modifier, barWidth: Dp = 4.dp, maxHeight: Dp = 16.dp) {
+fun SignalBars(bars: Int?, onDark: Boolean, modifier: Modifier = Modifier, barWidth: Dp = 4.dp, maxHeight: Dp = 16.dp, onAccent: Boolean = false) {
+    // On the green mini bar, green bars would blend in: there the bars are white (yellow / red when
+    // weak) on a small dark capsule, so the signal stays readable against the background.
     val active = when (bars) {
         null -> Color.Transparent
-        4, 3 -> Color(0xFF7BE0A0)
-        2 -> Color(0xFFFFC857)
-        else -> Color(0xFFFF7A70)
+        4, 3 -> if (onAccent) Color.White else Color(0xFF7BE0A0)
+        2 -> if (onAccent) Color(0xFFFFE08A) else Color(0xFFFFC857)
+        else -> if (onAccent) Color(0xFFFFB3AD) else Color(0xFFFF7A70)
     }
-    val idle = if (onDark) Color(0x40FFFFFF) else Abs.colors.textSecondary.copy(alpha = 0.3f)
-    Row(modifier.height(maxHeight), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+    val idle = when {
+        onAccent -> Color(0x4DFFFFFF)
+        onDark -> Color(0x40FFFFFF)
+        else -> Abs.colors.textSecondary.copy(alpha = 0.3f)
+    }
+    val m = if (onAccent) modifier.clip(RoundedCornerShape(50)).background(Color(0x40000000)).padding(horizontal = 7.dp, vertical = 4.dp) else modifier
+    Row(m.height(maxHeight), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
         for (i in 1..4) {
             val on = bars != null && i <= bars
             val color by animateColorAsState(if (on) active else idle, Motion.enter(), label = "bar$i")
@@ -94,11 +101,10 @@ fun qualityLabel(bars: Int?): String = when (bars) {
     else -> "No signal"
 }
 
-/** Trailing marker for a Premium row a free user can't use yet. */
+/** Trailing chevron for a settings row that opens another screen. */
 @Composable
-fun PremiumTrailing(unlocked: Boolean) {
-    if (unlocked) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Abs.colors.textSecondary)
-    else Icon(Icons.Rounded.Lock, "Premium", tint = Abs.colors.textSecondary, modifier = Modifier.size(18.dp))
+fun ChevronTrailing() {
+    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Abs.colors.textSecondary)
 }
 
 /** Call timer that ticks every second from the SIP engine's own call duration. */
@@ -157,7 +163,7 @@ fun MiniCallBar(ui: SipUiState, onClick: () -> Unit) {
             Text(it, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, maxLines = 1)
         }
         Spacer(Modifier.weight(1f))
-        SignalBars(quality?.bars, onDark = true, maxHeight = 14.dp, barWidth = 3.dp)
+        SignalBars(quality?.bars, onDark = true, maxHeight = 14.dp, barWidth = 3.dp, onAccent = true)
         Spacer(Modifier.width(6.dp))
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Return to call", tint = Color.White, modifier = Modifier.size(22.dp))
     }

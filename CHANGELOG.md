@@ -2,6 +2,26 @@
 
 All notable changes to AbsPhone.
 
+## [3.3] — 2026-12-31
+
+### Everything is free now
+- **Premium has been removed.** Call recording, multiple SIP accounts, call transfer, conference, call blocking, speed dial and widget, backup and export, themes, app icons and ringtones are now free for every user. We want AbsPhone to be useful to everyone, so no feature sits behind a payment any more. Thank you to everyone who supported the app.
+
+### Added
+- **In-app updates.** Updates download inside the app with a progress bar and install in one tap. Android asks once for permission to install updates.
+- **Donate** (Settings → Donate), if you would like to support development: worldwide with PayPal, or from Bangladesh with Bangla QR / bKash.
+- **Language** (Settings → Language): English by default, Bengali when you choose it.
+- **Privacy policy** (Settings → About → Privacy policy): what AbsPhone stores on your phone and what it sends.
+- **Recording notice** before each recording, reminding you to tell the other person. You can turn it off in Settings.
+- **Email support** in Settings.
+
+### Improved
+- **Balance is optional.** Turn the amarip.net balance on or off in Settings → General → Show balance.
+- **Signal bars from the start of a call**, based on your Wi-Fi or mobile signal while calling, then on real call quality once connected.
+- Signal bars on the green in-call mini bar are now easier to see.
+
+> Coming from 3.1: this update is required. 3.1 opens the download in your browser; from 3.3 onward updates install inside the app.
+
 ## [3.1] — 2026-12-30
 
 ### Added

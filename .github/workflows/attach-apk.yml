@@ -1,8 +1,12 @@
 name: Attach APK to release
 on:
-  push:
-    paths: ['.github/workflows/attach-apk.yml']
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v3.3)'
+        required: true
 permissions:
   contents: write
 jobs:
@@ -10,9 +14,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Upload AbsPhone.apk as AbsPhone-3.1.apk
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - name: Upload AbsPhone.apk as AbsPhone-<version>.apk
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          cp AbsPhone.apk AbsPhone-3.1.apk
-          gh release upload v3.1 AbsPhone-3.1.apk --clobber --repo "$GITHUB_REPOSITORY"
+          NAME="AbsPhone-${TAG#v}.apk"
+          cp AbsPhone.apk "$NAME"
+          gh release upload "$TAG" "$NAME" --clobber --repo "$GITHUB_REPOSITORY"

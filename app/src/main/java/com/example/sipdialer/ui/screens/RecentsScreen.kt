@@ -38,7 +38,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -146,7 +146,7 @@ fun RecentsScreen(ui: SipUiState, actions: AppActions) {
                 )
             } else {
                 TopActions(end = {
-                    IconAction(Icons.Rounded.IosShare, "Export call history") { actions.premium { exportDialog = true } }
+                    IconAction(Icons.Rounded.IosShare, "Export call history") { exportDialog = true }
                     IconAction(Icons.Rounded.Settings, "Settings") { actions.navigate(Route.Settings) }
                 })
             }
@@ -289,10 +289,8 @@ fun CallDetailScreen(item: CallHistoryItem, ui: SipUiState, actions: AppActions)
             val blocked = remember(blocking, item) { com.example.sipdialer.data.blocking.CallBlocker.isBlockedNumber(item.number) }
             TopActions(start = { IconAction(Icons.Rounded.Close, "Back") { actions.back() } }, end = {
                 IconAction(Icons.Rounded.Block, if (blocked) "Unblock number" else "Block number", tint = if (blocked) c.end else c.textPrimary) {
-                    actions.premium {
-                        if (blocked) { com.example.sipdialer.data.blocking.CallBlocker.unblock(item.number); actions.showMessage("Number unblocked") }
-                        else { com.example.sipdialer.data.blocking.CallBlocker.block(item.number); actions.showMessage("Number blocked") }
-                    }
+                    if (blocked) { com.example.sipdialer.data.blocking.CallBlocker.unblock(item.number); actions.showMessage("Number unblocked") }
+                    else { com.example.sipdialer.data.blocking.CallBlocker.block(item.number); actions.showMessage("Number blocked") }
                 }
             })
         }

@@ -65,3 +65,27 @@ fun ActionStrip(items: List<Triple<ImageVector, String, () -> Unit>>) {
         }
     }
 }
+
+/**
+ * [text] with the part that matches the search [query] in the accent colour and bold. Numbers
+ * match digit by digit, so "01711" finds "+880 1711-…" even with spaces or dashes in between.
+ */
+fun highlightMatch(text: String, query: String, color: androidx.compose.ui.graphics.Color): androidx.compose.ui.text.AnnotatedString {
+    val q = query.trim()
+    val b = androidx.compose.ui.text.AnnotatedString.Builder(text)
+    if (q.isEmpty()) return b.toAnnotatedString()
+    val style = androidx.compose.ui.text.SpanStyle(color = color, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    val i = text.indexOf(q, ignoreCase = true)
+    if (i >= 0) {
+        b.addStyle(style, i, i + q.length)
+        return b.toAnnotatedString()
+    }
+    val qd = q.filter { it.isDigit() }
+    if (qd.length >= 2 && q.all { it.isDigit() || it == '+' || it == ' ' || it == '-' }) {
+        val positions = text.indices.filter { text[it].isDigit() }
+        val digits = positions.map { text[it] }.joinToString("")
+        val d = digits.indexOf(qd)
+        if (d >= 0) b.addStyle(style, positions[d], positions[d + qd.length - 1] + 1)
+    }
+    return b.toAnnotatedString()
+}

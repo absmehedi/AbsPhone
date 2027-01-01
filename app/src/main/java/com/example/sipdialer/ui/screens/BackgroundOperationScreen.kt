@@ -51,11 +51,11 @@ import com.example.sipdialer.ui.components.TopActions
 import com.example.sipdialer.ui.navigation.AppActions
 import com.example.sipdialer.ui.theme.Abs
 
-private fun ignoringBatteryOptimizations(ctx: Context): Boolean =
+internal fun ignoringBatteryOptimizations(ctx: Context): Boolean =
     ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: false
 
 @SuppressLint("BatteryLife") // A VoIP app that must receive calls is an accepted use of this request.
-private fun requestBatteryExemption(ctx: Context) {
+internal fun requestBatteryExemption(ctx: Context) {
     val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { ctx.startActivity(direct) }.onFailure {
@@ -63,7 +63,7 @@ private fun requestBatteryExemption(ctx: Context) {
     }
 }
 
-private fun openNotificationSettings(ctx: Context) {
+internal fun openNotificationSettings(ctx: Context) {
     val i = if (Build.VERSION.SDK_INT >= 26) {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
     } else {
@@ -72,7 +72,7 @@ private fun openNotificationSettings(ctx: Context) {
     runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-private fun openFullScreenSettings(ctx: Context) {
+internal fun openFullScreenSettings(ctx: Context) {
     if (Build.VERSION.SDK_INT < 34) return
     runCatching {
         ctx.startActivity(
@@ -99,7 +99,7 @@ fun BackgroundOperationScreen(settings: AppSettings, actions: AppActions) {
     }
     val running = remember(tick, settings.backgroundOperation) { SipCallService.isRunning || settings.backgroundOperation }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item { TopActions(start = { IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { actions.back() } }, end = {}) }
         item { LargeTitle("Background operation") }
         item {

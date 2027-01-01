@@ -1,5 +1,6 @@
 package com.example.sipdialer.ui.screens
 
+import androidx.compose.material.icons.rounded.GraphicEq
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -129,6 +130,8 @@ fun RecentsScreen(ui: SipUiState, actions: AppActions) {
     }
     val names = remember(list, contacts) { list.associate { it.id to contactFor(it) } }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val collapse by com.example.sipdialer.ui.components.rememberTitleCollapse(listState)
     Column(Modifier.fillMaxSize()) {
         AnimatedContent(selecting, label = "recentsTop") { sel ->
             if (sel) {
@@ -145,7 +148,7 @@ fun RecentsScreen(ui: SipUiState, actions: AppActions) {
                     }
                 )
             } else {
-                TopActions(end = {
+                TopActions(title = "Recents", titleAlpha = collapse, end = {
                     IconAction(Icons.Rounded.IosShare, "Export call history") { exportDialog = true }
                     IconAction(Icons.Rounded.Settings, "Settings") { actions.navigate(Route.Settings) }
                 })
@@ -153,7 +156,7 @@ fun RecentsScreen(ui: SipUiState, actions: AppActions) {
         }
         // Grouping by day is done once per list change, not on every recomposition.
         val groups = remember(list) { list.groupBy { dayLabel(it.timestampMs) } }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = ContentBottomPadding) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = ContentBottomPadding) {
             item { LargeTitle("Recents") }
             item {
                 FilterChips(listOf("All", "Missed", "Incoming", "Outgoing"), filter, { filter = it; selected.clear() })
@@ -172,11 +175,12 @@ fun RecentsScreen(ui: SipUiState, actions: AppActions) {
                     item(key = "h_$day") {
                         Text(
                             day, style = MaterialTheme.typography.labelMedium, color = c.textSecondary,
-                            modifier = Modifier.padding(start = 30.dp, top = 14.dp, bottom = 8.dp)
+                            modifier = Modifier.animateItem().padding(start = 30.dp, top = 14.dp, bottom = 8.dp)
                         )
                     }
                     item(key = "g_$day") {
-                        GroupCard {
+                        // Cards slide and fade when calls are deleted or a filter changes.
+                        GroupCard(Modifier.animateItem()) {
                             items.forEachIndexed { i, item ->
                                 val contact = names[item.id]
                                 RecentRow(
@@ -283,7 +287,7 @@ fun CallDetailScreen(item: CallHistoryItem, ui: SipUiState, actions: AppActions)
     val related = remember(ui.callHistory, item) {
         ui.callHistory.filter { it.number == item.number || it.uri == item.uri }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item {
             val blocking by com.example.sipdialer.data.blocking.CallBlocker.state.collectAsState()
             val blocked = remember(blocking, item) { com.example.sipdialer.data.blocking.CallBlocker.isBlockedNumber(item.number) }
@@ -317,6 +321,34 @@ fun CallDetailScreen(item: CallHistoryItem, ui: SipUiState, actions: AppActions)
                     if (i < related.lastIndex) InsetDivider()
                 }
                 if (related.isEmpty()) SettingsRow(title = "No other calls")
+            }
+        }
+        numberRecordingsItem(listOf(item.number), ui, actions)
+    }
+}
+
+/** Recordings of calls with any of [numbers], shown on the contact and call detail pages. */
+fun androidx.compose.foundation.lazy.LazyListScope.numberRecordingsItem(numbers: List<String>, ui: SipUiState, actions: AppActions) {
+    val recs = ui.recordings.filter { r ->
+        numbers.any { n -> n.isNotBlank() && (com.example.sipdialer.data.contacts.PhoneNumbers.same(n, r.party) || (n.count { it.isDigit() } >= 6 && r.party.endsWith(n.filter { it.isDigit() }.takeLast(9)))) }
+    }
+    if (recs.isEmpty()) return
+    item(key = "number_recordings") {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val c = Abs.colors
+        Text(
+            "Recordings", style = MaterialTheme.typography.labelMedium, color = c.textSecondary,
+            modifier = Modifier.padding(start = 30.dp, top = 22.dp, bottom = 8.dp)
+        )
+        GroupCard {
+            recs.take(10).forEachIndexed { i, r ->
+                SettingsRow(
+                    "${dayLabel(r.modifiedMs)}, ${timeLabel(r.modifiedMs)}",
+                    android.text.format.Formatter.formatShortFileSize(ctx, r.sizeBytes),
+                    androidx.compose.material.icons.Icons.Rounded.GraphicEq,
+                    showChevron = true, onClick = { actions.navigate(Route.Recordings) }
+                )
+                if (i < recs.take(10).lastIndex) InsetDivider(70.dp)
             }
         }
     }

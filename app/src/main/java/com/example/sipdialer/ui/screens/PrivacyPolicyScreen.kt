@@ -38,7 +38,7 @@ private val POLICY = listOf(
 @Composable
 fun PrivacyPolicyScreen(actions: AppActions) {
     val c = Abs.colors
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item { TopActions(start = { IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { actions.back() } }, end = {}) }
         item { LargeTitle("Privacy policy") }
         item {

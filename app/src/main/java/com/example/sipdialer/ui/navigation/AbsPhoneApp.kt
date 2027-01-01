@@ -94,11 +94,22 @@ sealed interface Route {
     data object Backup : Route
     data object PrivacyPolicy : Route
     data object Donate : Route
+    // Settings sub-pages (v3.4: Settings is grouped into short pages)
+    data object SettingsAppearance : Route
+    data object SettingsCalls : Route
+    data object SettingsRecording : Route
+    data object SettingsAccount : Route
+    data object SettingsData : Route
+    data object SettingsAbout : Route
+    data object DeveloperInfo : Route
+    data object CallSetup : Route
 }
 
 /** UI state that outlives a single screen: whether the call screen is minimised to the mini bar. */
 object AppNav {
     var callMinimized by mutableStateOf(false)
+    /** Goes up by one each time the app comes to the foreground (drives the donate reminder). */
+    var openTick by mutableStateOf(0)
 }
 
 /** Actions shared by every screen, so business logic lives in one place. */
@@ -175,6 +186,30 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
     val showCallScreen = inCall && (incoming || !AppNav.callMinimized)
     val showMiniBar = inCall && !incoming && AppNav.callMinimized
 
+    // ---------------- one-time incoming-call setup after an update, then the donate reminder
+    val versionCode = remember {
+        runCatching {
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0)).toInt()
+        }.getOrDefault(0)
+    }
+    var showSetup by remember {
+        mutableStateOf(
+            AppPreferences.callSetupShownVersion() < versionCode &&
+                !com.example.sipdialer.ui.screens.IncomingCallSetup.allOk(ctx, AppPreferences.settings.value)
+        )
+    }
+    LaunchedEffect(Unit) { if (!showSetup) AppPreferences.markCallSetupShown(versionCode) }
+    fun finishSetup() { showSetup = false; AppPreferences.markCallSetupShown(versionCode) }
+    var showDonate by remember { mutableStateOf(false) }
+    LaunchedEffect(AppNav.openTick, showSetup, inCall) {
+        if (!showSetup && !inCall && !showDonate && com.example.sipdialer.ui.screens.DonateReminder.shouldShow(versionCode)) {
+            kotlinx.coroutines.delay(700)
+            AppPreferences.markDonateShown(versionCode)
+            showDonate = true
+        }
+    }
+    BackHandler(enabled = showSetup) { finishSetup() }
+
     BackHandler(enabled = stack.isNotEmpty()) { actions.back() }
     BackHandler(enabled = stack.isEmpty() && tab != MainTab.Keypad) { tab = MainTab.Keypad }
     // Back on the call screen keeps the call and returns to the app (mini bar), instead of leaving the app.
@@ -192,7 +227,9 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 // ---------------- main tabs
-                Box(Modifier.fillMaxSize().navigationBarsPadding()) {
+                // Edge to edge: content runs under the transparent system navigation bar; each list adds
+                // the bar's height to its own bottom padding instead.
+                Box(Modifier.fillMaxSize()) {
                     AnimatedContent(
                         targetState = tab,
                         transitionSpec = {
@@ -216,25 +253,29 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
                         enter = fadeIn() + slideInVertically { it / 2 },
                         exit = fadeOut() + slideOutVertically { it / 2 }
                     ) {
-                        FloatingNavBar(selected = tab, onSelect = { tab = it })
+                        FloatingNavBar(selected = tab, onSelect = { tab = it }, modifier = Modifier.navigationBarsPadding())
                     }
                 }
 
                 // ---------------- pushed screens
+                // Forward slides in from the right; back slides the page out to the right.
                 AnimatedContent(
-                    targetState = stack.lastOrNull(),
+                    targetState = stack.size to stack.lastOrNull(),
                     transitionSpec = {
-                        if (targetState != null && (initialState == null || stack.size > 0)) {
-                            (slideInHorizontally(tween(280)) { it / 3 } + fadeIn(tween(200))) togetherWith
-                                (fadeOut(tween(160)))
+                        val forward = targetState.first > initialState.first
+                        if (forward) {
+                            (slideInHorizontally(Motion.pageSpring()) { it / 3 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(tween(260)) { -it / 10 } + fadeOut(tween(180)))
                         } else {
-                            fadeIn(tween(160)) togetherWith (slideOutHorizontally(tween(260)) { it / 3 } + fadeOut(tween(200)))
+                            (slideInHorizontally(tween(260)) { -it / 10 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(Motion.pageSpring()) { it / 3 } + fadeOut(tween(200)))
                         }
                     },
+                    contentKey = { it.second },
                     label = "routes"
-                ) { route ->
+                ) { (_, route) ->
                     if (route != null) {
-                        Box(Modifier.fillMaxSize().background(Abs.colors.background).navigationBarsPadding()) {
+                        Box(Modifier.fillMaxSize().background(Abs.colors.background)) {
                             when (route) {
                                 Route.Settings -> SettingsScreen(ui, settings, actions)
                                 Route.Account -> AccountScreen(ui, actions)
@@ -250,11 +291,34 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
                                 Route.Backup -> BackupScreen(actions)
                                 Route.PrivacyPolicy -> com.example.sipdialer.ui.screens.PrivacyPolicyScreen(actions)
                                 Route.Donate -> com.example.sipdialer.ui.screens.DonateScreen(actions)
+                                Route.SettingsAppearance -> com.example.sipdialer.ui.screens.AppearanceSettingsPage(settings, actions)
+                                Route.SettingsCalls -> com.example.sipdialer.ui.screens.CallSettingsPage(settings, actions)
+                                Route.SettingsRecording -> com.example.sipdialer.ui.screens.RecordingSettingsPage(ui, settings, actions)
+                                Route.SettingsAccount -> com.example.sipdialer.ui.screens.AccountSettingsPage(ui, settings, actions)
+                                Route.SettingsData -> com.example.sipdialer.ui.screens.DataSettingsPage(ui, actions)
+                                Route.SettingsAbout -> com.example.sipdialer.ui.screens.AboutSettingsPage(actions)
+                                Route.DeveloperInfo -> com.example.sipdialer.ui.screens.DeveloperInfoPage(actions)
+                                Route.CallSetup -> com.example.sipdialer.ui.screens.IncomingCallSetupScreen(settings, actions)
                             }
                         }
                     }
                 }
             }
+        }
+
+        // ---------------- incoming-call setup (first open after an update)
+        AnimatedVisibility(
+            visible = showSetup && !showCallScreen,
+            enter = fadeIn(tween(220)),
+            exit = fadeOut(tween(200)) + slideOutVertically(tween(260)) { it / 8 }
+        ) {
+            com.example.sipdialer.ui.screens.IncomingCallSetupScreen(settings, null, onDone = { finishSetup() })
+        }
+        if (showDonate && !showCallScreen) {
+            com.example.sipdialer.ui.screens.DonateReminderDialog(
+                onDonate = { showDonate = false; actions.navigate(Route.Donate) },
+                onLater = { showDonate = false }
+            )
         }
 
         // ---------------- call screens

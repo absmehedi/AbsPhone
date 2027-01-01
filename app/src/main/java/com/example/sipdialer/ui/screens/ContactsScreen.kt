@@ -80,6 +80,7 @@ private fun indexLetter(name: String): Char {
     return if (ch.isLetter()) ch else '#'
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ContactsScreen(hasPermission: Boolean, onRequest: () -> Unit, settings: AppSettings, actions: AppActions) {
     val c = Abs.colors
@@ -89,8 +90,9 @@ fun ContactsScreen(hasPermission: Boolean, onRequest: () -> Unit, settings: AppS
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
+    val collapse by com.example.sipdialer.ui.components.rememberTitleCollapse(listState)
     Column(Modifier.fillMaxSize()) {
-        TopActions(end = {
+        TopActions(title = "Contacts", titleAlpha = if (hasPermission) collapse else 0f, end = {
             IconAction(Icons.Rounded.PersonAdd, "New contact") { actions.addToContacts("") }
             IconAction(Icons.Rounded.Settings, "Settings") { actions.navigate(Route.Settings) }
         })
@@ -145,11 +147,12 @@ fun ContactsScreen(hasPermission: Boolean, onRequest: () -> Unit, settings: AppS
                     }
                 }
                 groups.forEach { (letter, items) ->
-                    item(key = "h_$letter") { Header(letter.toString()) }
+                    // The letter stays pinned under the title bar while its contacts scroll past.
+                    stickyHeader(key = "h_$letter") { Header(letter.toString(), pinned = true) }
                     item(key = "g_$letter") {
-                        GroupCard {
+                        GroupCard(Modifier.animateItem()) {
                             items.forEachIndexed { i, ct ->
-                                ContactRow(ct, actions)
+                                ContactRow(ct, actions, highlight = query.takeIf { it.isNotBlank() })
                                 if (i < items.lastIndex) InsetDivider(start = 78.dp)
                             }
                         }
@@ -184,10 +187,14 @@ fun ContactsScreen(hasPermission: Boolean, onRequest: () -> Unit, settings: AppS
 }
 
 @Composable
-private fun Header(text: String) {
+private fun Header(text: String, pinned: Boolean = false) {
     Text(
-        text, style = MaterialTheme.typography.labelMedium, color = Abs.colors.textSecondary,
-        modifier = Modifier.padding(start = 30.dp, top = 16.dp, bottom = 8.dp)
+        text, style = MaterialTheme.typography.labelMedium,
+        color = if (pinned) Abs.colors.accent else Abs.colors.textSecondary,
+        fontWeight = if (pinned) FontWeight.SemiBold else null,
+        modifier = Modifier.fillMaxWidth()
+            .then(if (pinned) Modifier.background(Abs.colors.background) else Modifier)
+            .padding(start = 30.dp, top = 12.dp, bottom = 8.dp)
     )
 }
 
@@ -219,7 +226,7 @@ fun SearchPill(value: String, onChange: (String) -> Unit, hint: String, modifier
 }
 
 @Composable
-fun ContactRow(ct: Contact, actions: AppActions, subtitle: String? = null) {
+fun ContactRow(ct: Contact, actions: AppActions, subtitle: String? = null, highlight: String? = null) {
     val haptics = rememberHaptics()
     val c = Abs.colors
     Row(
@@ -230,8 +237,14 @@ fun ContactRow(ct: Contact, actions: AppActions, subtitle: String? = null) {
         Avatar(ct.name, ct.photoUri, 46.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(ct.name, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle ?: ct.primaryNumber, style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
+            if (highlight.isNullOrBlank()) {
+                Text(ct.name, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle ?: ct.primaryNumber, style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
+            } else {
+                // Search results: the matching part is highlighted.
+                Text(highlightMatch(ct.name, highlight, c.accent), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(highlightMatch(subtitle ?: ct.primaryNumber, highlight, c.accent), style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
+            }
         }
         Box(Modifier.size(44.dp).clip(CircleShape).clickable { haptics(Haptic.Confirm); actions.call(ct.primaryNumber) }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Call, "Call ${ct.name}", tint = c.call, modifier = Modifier.size(22.dp))
@@ -247,7 +260,7 @@ fun ContactDetailScreen(contact: Contact, ui: SipUiState, settings: AppSettings,
     val related = remember(ui.callHistory, contact) {
         ui.callHistory.filter { h -> contact.numbers.any { PhoneNumbers.same(it, h.number) } }.take(20)
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item {
             TopActions(
                 start = { IconAction(Icons.Rounded.ArrowBack, "Back") { actions.back() } },
@@ -300,5 +313,6 @@ fun ContactDetailScreen(contact: Contact, ui: SipUiState, settings: AppSettings,
             }
         }
         item { Spacer(Modifier.height(8.dp).fillMaxHeight()) }
+        numberRecordingsItem(contact.numbers, ui, actions)
     }
 }

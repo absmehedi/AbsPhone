@@ -2,6 +2,41 @@
 
 All notable changes to AbsPhone.
 
+## [3.4.1] — 2027-01-01
+
+### Call screen
+- **More button.** The call screen now shows six buttons: Keypad, Mute, Speaker, Hold, REC and More. More opens Add call, Transfer, Merge and Swap.
+- **Glowing background.** A soft light drifts slowly behind incoming and active calls: it breathes while ringing and calms down once connected.
+
+### Keypad
+- **Redial your last call.** With no number typed, the call button is no longer greyed out: the first tap fills in the number of your last call (incoming, outgoing or missed), the second tap calls it.
+
+## [3.4] — 2027-01-01
+
+### Design
+- **Full screen.** The Android navigation bar is now transparent and lists scroll underneath it.
+- **Titles stay visible.** When you scroll Contacts, Recents or Settings, the large title shrinks into the top bar instead of disappearing.
+- **Smoother animations.** Pages slide in and out in the right direction with a soft spring, and cards move smoothly when calls are deleted or filters change.
+
+### Settings, reorganised
+- Settings is now short and grouped: **Donate** stays on top, then Appearance & language, Calls, Call recording, SIP account, Background & incoming calls, Backup & data, Help & about and **Developer info** (GitHub, source code, Facebook, Instagram).
+
+### Call recording
+- **Auto record is back.** Settings → Call recording → Auto record calls. It is **off by default**; when on, every call is recorded once it connects, and you can stop it during the call.
+
+### Incoming calls
+- **Incoming call setup.** On the first open after updating, AbsPhone asks for what Android needs so calls ring while the app is closed: notifications, no battery restriction, background data, full-screen calls, staying connected, and autostart on phones that have it. Also in Settings → Help & about.
+
+### Contacts & search
+- Letter headers stay pinned while you scroll contacts.
+- Search highlights the part of the name or number that matches.
+- Contact and call detail pages now list the recordings of that number.
+
+### Donate reminder
+- A short, polite donate reminder on the first open after an update, then once every 1,000 opens. Tap Later to close it.
+
+> This update is required. From 3.3, it downloads and installs inside the app.
+
 ## [3.3] — 2026-12-31
 
 ### Everything is free now

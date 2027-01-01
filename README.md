@@ -43,10 +43,13 @@ Call over your SIP account with a simple, modern interface, live balance, Blueto
 - 📶 **Live signal bars.** Real call quality at a glance, so you know when the connection is weak.
 - 🎧 **Bluetooth calling.** Use headsets and earbuds, and switch audio output during a call.
 - 🔽 **In-call mini bar.** Minimise a call and keep using the app, with the timer always visible.
+- ✨ **Glowing call screen.** A soft, slowly moving light behind every call, and a tidy call screen with a More button.
+- ↩️ **One-tap redial.** Tap call on an empty keypad to bring back your last number.
+- 🎙️ **Auto call recording (optional).** Record every call automatically, or tap REC when you need it.
 - 🔒 **Secure.** Your SIP password is stored encrypted on your phone.
 - 🔔 **Always reachable.** Background operation keeps you ready for incoming calls, or turn it off to save battery.
 - 📴 **Smart screen.** The proximity sensor turns the screen off at your ear, so no accidental taps.
-- 🌗 **Light and dark themes**, haptic feedback and smooth animations.
+- 🌗 **Light and dark themes**, full-screen design, haptic feedback and smooth animations.
 - 🔄 **In-app updates.** New versions download and install right inside the app.
 - 🌐 **English or Bengali.** Choose the language in Settings.
 - ❤️ **Donate.** Support development with PayPal or Bangla QR.

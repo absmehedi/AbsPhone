@@ -132,49 +132,37 @@ fun <T> ChoiceDialog(title: String, options: List<T>, selected: T, label: (T) ->
     )
 }
 
+/** Shared scaffold for Settings pages: back arrow, collapsing title, and a scrolling list. */
+@Composable
+fun SettingsPage(
+    title: String,
+    actions: AppActions,
+    subtitle: String? = null,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit
+) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val collapse by com.example.sipdialer.ui.components.rememberTitleCollapse(listState)
+    Column(Modifier.fillMaxSize()) {
+        TopActions(
+            title = title, titleAlpha = collapse,
+            start = { IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { actions.back() } }, end = {}
+        )
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
+            item { LargeTitle(title, subtitle) }
+            content()
+            item { Spacer(Modifier.height(12.dp)) }
+        }
+    }
+}
+
+/**
+ * Settings home: short and grouped. Donate stays on top; every other area opens its own page.
+ */
 @Composable
 fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
-    val ctx = LocalContext.current
     val c = Abs.colors
-    var themeDialog by remember { mutableStateOf(false) }
-    var dtmfDialog by remember { mutableStateOf(false) }
-    var infoDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var accentDialog by remember { mutableStateOf(false) }
-    var iconDialog by remember { mutableStateOf(false) }
-    var exportDialog by remember { mutableStateOf(false) }
-    var checking by remember { mutableStateOf(false) }
-    var languageDialog by remember { mutableStateOf(false) }
-    val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == android.app.Activity.RESULT_OK) {
-            @Suppress("DEPRECATION")
-            val uri: Uri? = res.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            val title = uri?.let { runCatching { RingtoneManager.getRingtone(ctx, it)?.getTitle(ctx) }.getOrNull() }
-            AppPreferences.setRingtone(uri?.toString(), title)
-            SipManager.applyAudioSettings()
-        }
-    }
-    fun openUrl(url: String) {
-        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { actions.showMessage("No browser available") }
-    }
-    val storage = remember(ui.recordings) { ui.recordings.sumOf { it.sizeBytes } }
-    val version = remember {
-        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
-    }
-    fun openAppSettings() {
-        runCatching {
-            ctx.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
-    }
-
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp)) {
-        item { TopActions(start = { IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { actions.back() } }, end = {}) }
-        item { LargeTitle("Settings") }
-
-        // ---------------- DONATE
+    SettingsPage("Settings", actions) {
+        // ---------------- DONATE (always first)
         item {
             Spacer(Modifier.height(6.dp))
             GroupCard {
@@ -182,9 +170,60 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     iconTint = c.end, showChevron = true, onClick = { actions.navigate(Route.Donate) })
             }
         }
+        item { SectionLabel("Settings") }
+        item {
+            GroupCard {
+                SettingsRow("Appearance & language", "${settings.themeMode.label} · ${settings.accent.label} · ${settings.language.label}",
+                    Icons.Rounded.Palette, showChevron = true, onClick = { actions.navigate(Route.SettingsAppearance) })
+                InsetDivider(70.dp)
+                SettingsRow("Calls", "Ringtone, keypad, blocking, speed dial", Icons.Rounded.Dialpad,
+                    showChevron = true, onClick = { actions.navigate(Route.SettingsCalls) })
+                InsetDivider(70.dp)
+                SettingsRow("Call recording", if (settings.autoRecord) "Auto record on · ${ui.recordings.size} saved" else "Manual · ${ui.recordings.size} saved",
+                    Icons.Rounded.FiberManualRecord, iconTint = c.end, showChevron = true, onClick = { actions.navigate(Route.SettingsRecording) })
+                InsetDivider(70.dp)
+                SettingsRow("SIP account",
+                    if (ui.accountUser.isNotBlank()) "${ui.accountUser}@${ui.accountDomain} · ${ui.registration.label}" else "Not set up",
+                    Icons.Rounded.AccountCircle,
+                    iconTint = when (ui.registration) {
+                        RegistrationUiState.Registered -> c.call
+                        RegistrationUiState.Failed -> c.end
+                        RegistrationUiState.Registering -> c.warning
+                        else -> c.accent
+                    },
+                    showChevron = true, onClick = { actions.navigate(Route.SettingsAccount) })
+                InsetDivider(70.dp)
+                SettingsRow("Background & incoming calls",
+                    if (settings.backgroundOperation) "On · stays connected for incoming calls" else "Off · connected only while the app is open",
+                    Icons.Rounded.SettingsBackupRestore, showChevron = true, onClick = { actions.navigate(Route.BackgroundOperation) })
+                InsetDivider(70.dp)
+                SettingsRow("Backup & data", "Backup, restore and export call history", Icons.Rounded.CloudUpload,
+                    showChevron = true, onClick = { actions.navigate(Route.SettingsData) })
+            }
+        }
+        item { SectionLabel("About") }
+        item {
+            GroupCard {
+                SettingsRow("Help & about", "Version, updates, privacy, support", Icons.Rounded.Info,
+                    showChevron = true, onClick = { actions.navigate(Route.SettingsAbout) })
+                InsetDivider(70.dp)
+                SettingsRow("Developer info", "Abs Mehedi · GitHub, Facebook, Instagram", Icons.Rounded.Code,
+                    showChevron = true, onClick = { actions.navigate(Route.DeveloperInfo) })
+            }
+        }
+    }
+}
 
-        // ---------------- GENERAL
-        item { SectionLabel("General") }
+// ---------------------------------------------------------------- Appearance & language
+
+@Composable
+fun AppearanceSettingsPage(settings: AppSettings, actions: AppActions) {
+    val ctx = LocalContext.current
+    var themeDialog by remember { mutableStateOf(false) }
+    var accentDialog by remember { mutableStateOf(false) }
+    var iconDialog by remember { mutableStateOf(false) }
+    var languageDialog by remember { mutableStateOf(false) }
+    SettingsPage("Appearance & language", actions) {
         item {
             GroupCard {
                 SettingsRow("Appearance", settings.themeMode.label, Icons.Rounded.Contrast, showChevron = true, onClick = { themeDialog = true })
@@ -195,66 +234,153 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     }
                     InsetDivider(70.dp)
                 }
-                SettingsRow("Theme colour", settings.accent.label, Icons.Rounded.ColorLens, showChevron = true,
-                    onClick = { accentDialog = true })
+                SettingsRow("Theme colour", settings.accent.label, Icons.Rounded.ColorLens, showChevron = true, onClick = { accentDialog = true })
                 InsetDivider(70.dp)
-                SettingsRow("App icon", settings.appIcon.label, Icons.Rounded.AppShortcut, showChevron = true,
-                    onClick = { iconDialog = true })
-                InsetDivider(70.dp)
-                SettingsRow("Language", settings.language.label, Icons.Rounded.Language, showChevron = true,
-                    onClick = { languageDialog = true })
-                InsetDivider(70.dp)
-                SwitchRow("Show balance", "amarip.net balance on the keypad (optional)", settings.balanceEnabled, Icons.Rounded.AccountBalanceWallet) {
-                    AppPreferences.setBalanceEnabled(it)
-                    if (it) com.example.sipdialer.balance.BalanceManager.refreshNow()
-                }
+                SettingsRow("App icon", settings.appIcon.label, Icons.Rounded.AppShortcut, showChevron = true, onClick = { iconDialog = true })
             }
         }
-
-        // ---------------- CALL SETTINGS
-        item { SectionLabel("Call settings") }
+        item { SectionLabel("Language") }
         item {
             GroupCard {
-                SettingsRow("Call recording", "Manual · tap REC during a call", Icons.Rounded.FiberManualRecord,
-                    onClick = { actions.navigate(Route.Recordings) }, trailing = { ChevronTrailing() })
-                InsetDivider(70.dp)
-                SwitchRow("Recording notice", "Remind me to tell the other person before recording", !settings.recNoticeShown, Icons.Rounded.Policy) {
-                    AppPreferences.setRecNoticeEnabled(it)
-                }
-                InsetDivider(70.dp)
+                SettingsRow("Language", settings.language.label, Icons.Rounded.Language, showChevron = true, onClick = { languageDialog = true })
+            }
+        }
+    }
+    if (themeDialog) {
+        ChoiceDialog("Appearance", ThemeMode.entries, settings.themeMode, { it.label }, onPick = { AppPreferences.setThemeMode(it) }) { themeDialog = false }
+    }
+    if (languageDialog) {
+        ChoiceDialog("Language", AppLanguage.entries, settings.language, { it.label }, onPick = { AppPreferences.setLanguage(it) }) { languageDialog = false }
+    }
+    if (accentDialog) {
+        ChoiceDialog("Theme colour", AccentOption.entries, settings.accent, { it.label }, onPick = { AppPreferences.setAccent(it) }) { accentDialog = false }
+    }
+    if (iconDialog) {
+        ChoiceDialog("App icon", AppIconOption.entries, settings.appIcon, { it.label }, { "The launcher may take a moment to update" },
+            onPick = { com.example.sipdialer.extras.AppIconManager.apply(ctx, it); actions.showMessage("App icon changed") }) { iconDialog = false }
+    }
+}
+
+// ---------------------------------------------------------------- Calls
+
+@Composable
+fun CallSettingsPage(settings: AppSettings, actions: AppActions) {
+    val ctx = LocalContext.current
+    var dtmfDialog by remember { mutableStateOf(false) }
+    val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        if (res.resultCode == android.app.Activity.RESULT_OK) {
+            @Suppress("DEPRECATION")
+            val uri: Uri? = res.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            val title = uri?.let { runCatching { RingtoneManager.getRingtone(ctx, it)?.getTitle(ctx) }.getOrNull() }
+            AppPreferences.setRingtone(uri?.toString(), title)
+            SipManager.applyAudioSettings()
+        }
+    }
+    SettingsPage("Calls", actions) {
+        item {
+            GroupCard {
                 SettingsRow("Ringtone", settings.ringtoneName ?: "Phone ringtone", Icons.Rounded.MusicNote,
                     onClick = {
-                        run {
-                            val i = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Abs Phone ringtone")
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, settings.ringtoneUri?.let { Uri.parse(it) })
-                            runCatching { ringtonePicker.launch(i) }.onFailure { actions.showMessage("No ringtone picker available") }
-                        }
+                        val i = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Abs Phone ringtone")
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, settings.ringtoneUri?.let { Uri.parse(it) })
+                        runCatching { ringtonePicker.launch(i) }.onFailure { actions.showMessage("No ringtone picker available") }
                     }, trailing = { ChevronTrailing() })
-                InsetDivider(70.dp)
-                SettingsRow("Call blocking", "Blocked numbers and spam filter", Icons.Rounded.Block,
-                    onClick = { actions.navigate(Route.CallBlocking) }, trailing = { ChevronTrailing() })
-                InsetDivider(70.dp)
-                SettingsRow("Speed dial", "Keys 2–9 and home-screen widget", Icons.Rounded.Speed,
-                    onClick = { actions.navigate(Route.SpeedDial) }, trailing = { ChevronTrailing() })
                 InsetDivider(70.dp)
                 SwitchRow("Echo cancellation", "Reduces echo on speaker calls", settings.echoCancellation, Icons.Rounded.GraphicEq) {
                     AppPreferences.setEchoCancellation(it); SipManager.applyAudioSettings()
                 }
                 InsetDivider(70.dp)
                 SettingsRow("DTMF method", settings.dtmfMethod.label, Icons.Rounded.Dialpad, showChevron = true, onClick = { dtmfDialog = true })
-                InsetDivider(70.dp)
+            }
+        }
+        item { SectionLabel("Keypad") }
+        item {
+            GroupCard {
                 SwitchRow("Keypad tones", "Play a tone when you press keys", settings.keypadTones, Icons.Rounded.VolumeUp) { AppPreferences.setKeypadTones(it) }
                 InsetDivider(70.dp)
                 SwitchRow("Keypad vibration", "Light haptic feedback on key press", settings.keypadHaptics, Icons.Rounded.Vibration) { AppPreferences.setKeypadHaptics(it) }
+                InsetDivider(70.dp)
+                SettingsRow("Speed dial", "Keys 2–9 and home-screen widget", Icons.Rounded.Speed,
+                    onClick = { actions.navigate(Route.SpeedDial) }, trailing = { ChevronTrailing() })
             }
         }
+        item { SectionLabel("Blocking") }
+        item {
+            GroupCard {
+                SettingsRow("Call blocking", "Blocked numbers and spam filter", Icons.Rounded.Block,
+                    onClick = { actions.navigate(Route.CallBlocking) }, trailing = { ChevronTrailing() })
+            }
+        }
+    }
+    if (dtmfDialog) {
+        ChoiceDialog("DTMF method", DtmfMethod.entries, settings.dtmfMethod, { it.label }, { it.detail },
+            onPick = { AppPreferences.setDtmfMethod(it); SipManager.applyAudioSettings() }) { dtmfDialog = false }
+    }
+}
 
-        // ---------------- SIP ACCOUNT
-        item { SectionLabel("SIP account") }
+// ---------------------------------------------------------------- Call recording
+
+@Composable
+fun RecordingSettingsPage(ui: SipUiState, settings: AppSettings, actions: AppActions) {
+    val ctx = LocalContext.current
+    val c = Abs.colors
+    var confirmAuto by remember { mutableStateOf(false) }
+    val storage = remember(ui.recordings) { ui.recordings.sumOf { it.sizeBytes } }
+    SettingsPage("Call recording", actions) {
+        item {
+            GroupCard {
+                SwitchRow(
+                    "Auto record calls",
+                    if (settings.autoRecord) "Every call is recorded once it connects" else "Off · tap REC during a call to record",
+                    settings.autoRecord, Icons.Rounded.FiberManualRecord
+                ) { on -> if (on) confirmAuto = true else AppPreferences.setAutoRecord(false) }
+                InsetDivider(70.dp)
+                SwitchRow("Recording notice", "Remind me to tell the other person before I tap REC", !settings.recNoticeShown, Icons.Rounded.Policy) {
+                    AppPreferences.setRecNoticeEnabled(it)
+                }
+            }
+        }
+        item { SectionLabel("Recordings") }
+        item {
+            GroupCard {
+                SettingsRow("Manage recordings", "${ui.recordings.size} saved", Icons.Rounded.LibraryMusic, showChevron = true,
+                    onClick = { actions.navigate(Route.Recordings) })
+                InsetDivider(70.dp)
+                SettingsRow("Storage", "${Formatter.formatShortFileSize(ctx, storage)} used · private app storage", Icons.Rounded.Storage)
+            }
+        }
+        item {
+            Text(
+                "A REC indicator always shows on the call screen while a call is recorded, and you can stop it at any time. Recording laws vary: let the other person know when required.",
+                style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+            )
+        }
+    }
+    if (confirmAuto) {
+        AlertDialog(
+            onDismissRequest = { confirmAuto = false },
+            title = { Text("Record every call?") },
+            text = {
+                Text("Every call will be recorded automatically once it connects. Recording laws vary, so let the other person know when required. You can stop a recording during the call.")
+            },
+            confirmButton = { TextButton(onClick = { confirmAuto = false; AppPreferences.setAutoRecord(true) }) { Text("Turn on") } },
+            dismissButton = { TextButton(onClick = { confirmAuto = false }) { Text("Cancel") } },
+            containerColor = c.surface, shape = RoundedCornerShape(28.dp)
+        )
+    }
+}
+
+// ---------------------------------------------------------------- SIP account
+
+@Composable
+fun AccountSettingsPage(ui: SipUiState, settings: AppSettings, actions: AppActions) {
+    val c = Abs.colors
+    SettingsPage("SIP account", actions) {
         item {
             GroupCard {
                 SettingsRow(
@@ -263,7 +389,6 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     Icons.Rounded.AccountCircle, showChevron = true, onClick = { actions.navigate(Route.Account) }
                 )
                 InsetDivider(70.dp)
-                // Other saved accounts: tap to switch, pencil to edit.
                 ui.accounts.filter { !it.active }.forEach { a ->
                     SettingsRow(a.label, "Tap to use this account", Icons.Rounded.SwitchAccount,
                         onClick = { SipManager.switchAccount(a.id) },
@@ -275,7 +400,11 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                 SettingsRow("Add SIP account", "Use more than one account", Icons.Rounded.PersonAdd,
                     onClick = { if (ui.accounts.isEmpty()) actions.navigate(Route.Account) else actions.navigate(Route.NewAccount) },
                     trailing = { ChevronTrailing() })
-                InsetDivider(70.dp)
+            }
+        }
+        item { SectionLabel("Connection") }
+        item {
+            GroupCard {
                 SettingsRow(
                     "Registration status",
                     ui.registration.label + if (ui.registrationMessage.isNotBlank()) " · ${ui.registrationMessage}" else "",
@@ -294,33 +423,24 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     onClick = { actions.navigate(Route.Diagnostics) }, trailing = { ChevronTrailing() })
             }
         }
-
-        // ---------------- BACKGROUND OPERATION
-        item { SectionLabel("Background operation") }
+        item { SectionLabel("Balance") }
         item {
             GroupCard {
-                SettingsRow(
-                    "Background operation",
-                    if (settings.backgroundOperation) "On · stays connected for incoming calls" else "Off · connected only while the app is open",
-                    Icons.Rounded.SettingsBackupRestore, showChevron = true,
-                    onClick = { actions.navigate(Route.BackgroundOperation) }
-                )
+                SwitchRow("Show balance", "amarip.net balance on the keypad (optional)", settings.balanceEnabled, Icons.Rounded.AccountBalanceWallet) {
+                    AppPreferences.setBalanceEnabled(it)
+                    if (it) com.example.sipdialer.balance.BalanceManager.refreshNow()
+                }
             }
         }
+    }
+}
 
-        // ---------------- RECORDINGS
-        item { SectionLabel("Recordings") }
-        item {
-            GroupCard {
-                SettingsRow("Manage recordings", "${ui.recordings.size} saved", Icons.Rounded.LibraryMusic, showChevron = true,
-                    onClick = { actions.navigate(Route.Recordings) })
-                InsetDivider(70.dp)
-                SettingsRow("Storage", "${Formatter.formatShortFileSize(ctx, storage)} used · private app storage", Icons.Rounded.Storage)
-            }
-        }
+// ---------------------------------------------------------------- Backup & data
 
-        // ---------------- DATA
-        item { SectionLabel("Data") }
+@Composable
+fun DataSettingsPage(ui: SipUiState, actions: AppActions) {
+    var exportDialog by remember { mutableStateOf(false) }
+    SettingsPage("Backup & data", actions) {
         item {
             GroupCard {
                 SettingsRow("Backup & restore", "SIP accounts, contacts and settings", Icons.Rounded.CloudUpload,
@@ -330,23 +450,30 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     onClick = { exportDialog = true }, trailing = { ChevronTrailing() })
             }
         }
+    }
+    if (exportDialog) HistoryExportDialog(ui, actions) { exportDialog = false }
+}
 
-        // ---------------- SUPPORT
-        item { SectionLabel("Support") }
-        item {
-            GroupCard {
-                val support = "absphone.support.team@gmail.com"
-                SettingsRow("Email support", support, Icons.Rounded.SupportAgent, showChevron = true,
-                    onClick = {
-                        runCatching {
-                            ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$support")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }.onFailure { actions.showMessage("No email app found") }
-                    })
-            }
+// ---------------------------------------------------------------- Help & about
+
+@Composable
+fun AboutSettingsPage(actions: AppActions) {
+    val ctx = LocalContext.current
+    val c = Abs.colors
+    var checking by remember { mutableStateOf(false) }
+    var infoDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val version = remember {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
+    }
+    fun openAppSettings() {
+        runCatching {
+            ctx.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         }
-
-        // ---------------- ABOUT
-        item { SectionLabel("About") }
+    }
+    SettingsPage("Help & about", actions) {
         item {
             GroupCard {
                 SettingsRow("App version", version, Icons.Rounded.Info)
@@ -365,56 +492,36 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                             }
                         }
                     })
+            }
+        }
+        item { SectionLabel("Permissions") }
+        item {
+            GroupCard {
+                SettingsRow("Incoming call setup", "Battery, background data, notifications, autostart", Icons.Rounded.NotificationsActive,
+                    showChevron = true, onClick = { actions.navigate(Route.CallSetup) })
+                InsetDivider(70.dp)
+                SettingsRow("App permissions", "Microphone, contacts, notifications, nearby devices", Icons.Rounded.Security, showChevron = true, onClick = { openAppSettings() })
+            }
+        }
+        item { SectionLabel("Support") }
+        item {
+            GroupCard {
+                val support = "absphone.support.team@gmail.com"
+                SettingsRow("Email support", support, Icons.Rounded.SupportAgent, showChevron = true,
+                    onClick = {
+                        runCatching {
+                            ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$support")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }.onFailure { actions.showMessage("No email app found") }
+                    })
                 InsetDivider(70.dp)
                 SettingsRow("Privacy policy", "What Abs Phone stores and sends", Icons.Rounded.PrivacyTip, showChevron = true,
                     onClick = { actions.navigate(Route.PrivacyPolicy) })
                 InsetDivider(70.dp)
-                SettingsRow("Permissions", "Microphone, contacts, notifications, nearby devices", Icons.Rounded.Security, showChevron = true, onClick = { openAppSettings() })
-                if (Build.VERSION.SDK_INT >= 34) {
-                    InsetDivider(70.dp)
-                    SettingsRow("Full-screen incoming calls", "Show calls over the lock screen", Icons.Rounded.NotificationsActive, showChevron = true, onClick = {
-                        runCatching {
-                            ctx.startActivity(
-                                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", ctx.packageName, null))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }.onFailure { openAppSettings() }
-                    })
-                }
-                InsetDivider(70.dp)
                 SettingsRow("About Abs Phone", null, Icons.Rounded.Info, showChevron = true, onClick = {
                     infoDialog = "Abs Phone" to "A SIP phone built on the Linphone SDK, with a design inspired by modern Galaxy phones. Not affiliated with Samsung. Incoming calls depend on the app staying active in the background; they cannot arrive after the app is force-stopped."
                 })
-                InsetDivider(70.dp)
-                SettingsRow("GitHub", "github.com/absmehedi", Icons.Rounded.Code, showChevron = true, onClick = { openUrl("https://github.com/absmehedi") })
-                InsetDivider(70.dp)
-                SettingsRow("Facebook", "Developer profile", Icons.Rounded.Groups, showChevron = true, onClick = { openUrl("https://www.facebook.com/share/1dbxGxCBSw/") })
-                InsetDivider(70.dp)
-                SettingsRow("Instagram", "@abs_mehedi_developer", Icons.Rounded.PhotoCamera, showChevron = true, onClick = { openUrl("https://www.instagram.com/abs_mehedi_developer") })
             }
         }
-        item { Spacer(Modifier.height(12.dp)) }
-    }
-
-    if (themeDialog) {
-        ChoiceDialog("Appearance", ThemeMode.entries, settings.themeMode, { it.label }, onPick = { AppPreferences.setThemeMode(it) }) { themeDialog = false }
-    }
-    if (dtmfDialog) {
-        ChoiceDialog("DTMF method", DtmfMethod.entries, settings.dtmfMethod, { it.label }, { it.detail },
-            onPick = { AppPreferences.setDtmfMethod(it); SipManager.applyAudioSettings() }) { dtmfDialog = false }
-    }
-    if (languageDialog) {
-        ChoiceDialog("Language", AppLanguage.entries, settings.language, { it.label }, onPick = { AppPreferences.setLanguage(it) }) { languageDialog = false }
-    }
-    if (accentDialog) {
-        ChoiceDialog("Theme colour", AccentOption.entries, settings.accent, { it.label }, onPick = { AppPreferences.setAccent(it) }) { accentDialog = false }
-    }
-    if (iconDialog) {
-        ChoiceDialog("App icon", AppIconOption.entries, settings.appIcon, { it.label }, { "The launcher may take a moment to update" },
-            onPick = { com.example.sipdialer.extras.AppIconManager.apply(ctx, it); actions.showMessage("App icon changed") }) { iconDialog = false }
-    }
-    if (exportDialog) {
-        HistoryExportDialog(ui, actions) { exportDialog = false }
     }
     infoDialog?.let { (t, body) ->
         AlertDialog(
@@ -422,6 +529,38 @@ fun SettingsScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
             confirmButton = { TextButton(onClick = { infoDialog = null }) { Text("OK") } },
             containerColor = c.surface, shape = RoundedCornerShape(28.dp)
         )
+    }
+}
+
+// ---------------------------------------------------------------- Developer info
+
+@Composable
+fun DeveloperInfoPage(actions: AppActions) {
+    val ctx = LocalContext.current
+    val c = Abs.colors
+    fun openUrl(url: String) {
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { actions.showMessage("No browser available") }
+    }
+    SettingsPage("Developer info", actions, subtitle = "Abs Phone is made by Abs Mehedi") {
+        item {
+            GroupCard {
+                SettingsRow("GitHub", "github.com/absmehedi", Icons.Rounded.Code, showChevron = true, onClick = { openUrl("https://github.com/absmehedi") })
+                InsetDivider(70.dp)
+                SettingsRow("Source code", "github.com/absmehedi/AbsPhone", Icons.Rounded.Code, showChevron = true, onClick = { openUrl("https://github.com/absmehedi/AbsPhone") })
+                InsetDivider(70.dp)
+                SettingsRow("Facebook", "Developer profile", Icons.Rounded.Groups, showChevron = true, onClick = { openUrl("https://www.facebook.com/share/1dbxGxCBSw/") })
+                InsetDivider(70.dp)
+                SettingsRow("Instagram", "@abs_mehedi_developer", Icons.Rounded.PhotoCamera, showChevron = true, onClick = { openUrl("https://www.instagram.com/abs_mehedi_developer") })
+            }
+        }
+        item {
+            Spacer(Modifier.height(14.dp))
+            GroupCard {
+                SettingsRow("Donate", "Support development", Icons.Rounded.Favorite, iconTint = c.end, showChevron = true,
+                    onClick = { actions.navigate(Route.Donate) })
+            }
+        }
     }
 }
 

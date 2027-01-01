@@ -440,3 +440,47 @@ Close	বন্ধ করুন
 Copy link	লিংক কপি করুন
 Copy number	নম্বর কপি করুন
 Scan with bKash or any app that supports Bangla QR, or Send Money to the bKash number.	বিকাশ বা Bangla QR সমর্থিত যেকোনো অ্যাপ দিয়ে স্ক্যান করুন, অথবা বিকাশ নম্বরে সেন্ড মানি করুন।
+Appearance & language	চেহারা ও ভাষা
+Calls	কল
+Ringtone, keypad, blocking, speed dial	রিংটোন, কীপ্যাড, ব্লকিং, স্পিড ডায়াল
+Background & incoming calls	ব্যাকগ্রাউন্ড ও ইনকামিং কল
+Backup & data	ব্যাকআপ ও ডেটা
+Backup, restore and export call history	ব্যাকআপ, রিস্টোর ও কল হিস্টরি এক্সপোর্ট
+Help & about	সাহায্য ও পরিচিতি
+Version, updates, privacy, support	ভার্সন, আপডেট, প্রাইভেসি, সাপোর্ট
+Developer info	ডেভেলপার তথ্য
+Abs Mehedi · GitHub, Facebook, Instagram	Abs Mehedi · GitHub, Facebook, Instagram
+Abs Phone is made by Abs Mehedi	Abs Phone তৈরি করেছেন Abs Mehedi
+Source code	সোর্স কোড
+Support development	ডেভেলপমেন্টে সহায়তা করুন
+Blocking	ব্লকিং
+Auto record calls	অটো কল রেকর্ড
+Every call is recorded once it connects	কল কানেক্ট হলেই প্রতিটি কল রেকর্ড হবে
+Off · tap REC during a call to record	বন্ধ · রেকর্ড করতে কলের সময় REC চাপুন
+Remind me to tell the other person before I tap REC	REC চাপার আগে অন্যজনকে জানাতে মনে করিয়ে দিন
+A REC indicator always shows on the call screen while a call is recorded, and you can stop it at any time. Recording laws vary: let the other person know when required.	কল রেকর্ড হওয়ার সময় কল স্ক্রিনে সবসময় REC চিহ্ন দেখায়, আর যেকোনো সময় বন্ধ করা যায়। রেকর্ডিংয়ের আইন দেশভেদে আলাদা: প্রয়োজনে অন্যজনকে জানান।
+Record every call?	প্রতিটি কল রেকর্ড করবেন?
+Every call will be recorded automatically once it connects. Recording laws vary, so let the other person know when required. You can stop a recording during the call.	কল কানেক্ট হলেই প্রতিটি কল নিজে থেকে রেকর্ড হবে। রেকর্ডিংয়ের আইন দেশভেদে আলাদা, তাই প্রয়োজনে অন্যজনকে জানান। কলের মাঝে রেকর্ডিং বন্ধ করা যায়।
+Could not start auto recording	অটো রেকর্ডিং শুরু করা যায়নি
+Incoming call setup	ইনকামিং কল সেটআপ
+Battery, background data, notifications, autostart	ব্যাটারি, ব্যাকগ্রাউন্ড ডেটা, নোটিফিকেশন, অটোস্টার্ট
+App permissions	অ্যাপ পারমিশন
+Never miss a call	কোনো কল মিস করবেন না
+Android may stop apps in the background to save battery. Allow these so incoming calls ring even when Abs Phone is closed.	ব্যাটারি বাঁচাতে Android ব্যাকগ্রাউন্ডে অ্যাপ বন্ধ করে দিতে পারে। এগুলো অনুমতি দিন, যাতে Abs Phone বন্ধ থাকলেও ইনকামিং কল বাজে।
+Incoming calls alert you	ইনকামিং কল আপনাকে জানাবে
+No battery restriction	ব্যাটারি রেস্ট্রিকশন নেই
+Android won't stop the app to save battery	ব্যাটারি বাঁচাতে Android অ্যাপ বন্ধ করবে না
+Background data	ব্যাকগ্রাউন্ড ডেটা
+Stays connected with Data Saver on	ডেটা সেভার চালু থাকলেও সংযুক্ত থাকে
+Full-screen calls	ফুল-স্ক্রিন কল
+Calls show over the lock screen	লক স্ক্রিনের উপর কল দেখাবে
+Stay connected	সংযুক্ত থাকুন
+Keeps a silent connection for incoming calls	ইনকামিং কলের জন্য নীরবে সংযোগ রাখে
+Autostart	অটোস্টার্ট
+Turn on Abs Phone in your phone's autostart list	ফোনের অটোস্টার্ট তালিকায় Abs Phone চালু করুন
+Open	খুলুন
+A force-stopped app can't receive calls until it's opened again. You can change all of this later in Settings › Background & incoming calls.	ফোর্স-স্টপ করা অ্যাপ আবার না খোলা পর্যন্ত কল পায় না। এগুলো পরে সেটিংস › ব্যাকগ্রাউন্ড ও ইনকামিং কল থেকে বদলাতে পারবেন।
+Enjoying Abs Phone?	Abs Phone ভালো লাগছে?
+Abs Phone is free for everyone, with no ads. If it helps you, a small donation keeps it going. Thank you!	Abs Phone সবার জন্য ফ্রি, কোনো বিজ্ঞাপন নেই। আপনার কাজে লাগলে ছোট একটি ডোনেশন এটাকে চালিয়ে রাখতে সাহায্য করে। ধন্যবাদ!
+Tap REC on the call screen, or turn on Auto record in Settings › Call recording. A REC indicator shows while a call is recorded. Recording laws vary, so let the other person know when required.	কল স্ক্রিনে REC চাপুন, অথবা সেটিংস › কল রেকর্ডিং থেকে অটো রেকর্ড চালু করুন। কল রেকর্ড হওয়ার সময় REC চিহ্ন দেখায়। রেকর্ডিংয়ের আইন দেশভেদে আলাদা, তাই প্রয়োজনে অন্যজনকে জানান।
+Tap REC during a call, or turn on Auto record. Recordings are saved privately on this phone and appear here.	কলের সময় REC চাপুন, অথবা অটো রেকর্ড চালু করুন। রেকর্ডিং এই ফোনেই গোপনে সেভ হয় এবং এখানে দেখায়।

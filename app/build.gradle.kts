@@ -14,8 +14,8 @@ android {
         applicationId = "com.absphone.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "3.3"
+        versionCode = 10
+        versionName = "3.4.1"
         // Optional: shrink the APK by keeping only the ABIs you need, e.g.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

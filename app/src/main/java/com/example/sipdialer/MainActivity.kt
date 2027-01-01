@@ -64,7 +64,11 @@ class MainActivity : ComponentActivity() {
         com.example.sipdialer.data.blocking.CallBlocker.init(applicationContext)
         // Shows the last known balance instantly; a fresh one is fetched in the background.
         BalanceManager.init(applicationContext)
-        enableEdgeToEdge()
+        // Fully transparent navigation bar (gesture pill and 3-button), so the app draws full screen.
+        enableEdgeToEdge(
+            navigationBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        )
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         PermissionBridge.requestBluetooth = { requestBluetooth() }
 
         refreshPermissionState()
@@ -118,6 +122,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // One "use" of the app each time it comes to the foreground (for the donate reminder).
+        AppPreferences.countAppOpen()
+        com.example.sipdialer.ui.navigation.AppNav.openTick++
         if (sipStarted) SipManager.onAppForeground()
     }
 

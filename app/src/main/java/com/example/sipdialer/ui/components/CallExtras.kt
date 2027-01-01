@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,6 +62,10 @@ object Motion {
     val easing = FastOutSlowInEasing
     fun <T> enter() = tween<T>(ENTER_MS, easing = easing)
     fun <T> exit() = tween<T>(EXIT_MS, easing = easing)
+    /** Soft spring for page changes: quick start, gentle settle, no visible bounce. */
+    fun <T> pageSpring() = androidx.compose.animation.core.spring<T>(
+        dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
+    )
 }
 
 /**
@@ -173,3 +178,50 @@ fun MiniCallBar(ui: SipUiState, onClick: () -> Unit) {
 @Composable
 fun animatedAlpha(visible: Boolean): Float =
     animateFloatAsState(if (visible) 1f else 0f, Motion.enter(), label = "alpha").value
+
+/**
+ * Slow, soft glowing light behind the call screens (always on). Three large blurred colour spots
+ * drift and breathe on long cycles: quicker "breathing" while ringing, calmer once connected.
+ * Drawn with radial gradients on one Canvas, so it stays light on the battery and GPU.
+ */
+@Composable
+fun CallGlow(calm: Boolean, modifier: Modifier = Modifier) {
+    val accent = Abs.colors.accent
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "glow")
+    val breathMs = if (calm) 7000 else 3200
+    val breath by t.animateFloat(
+        0.55f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(breathMs, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse
+        ), label = "breath"
+    )
+    val drift by t.animateFloat(
+        0f, (2 * Math.PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(18000, easing = androidx.compose.animation.core.LinearEasing)
+        ), label = "drift"
+    )
+    val colors = remember(accent) {
+        listOf(accent, Color(0xFF7C5CFF), Color(0xFF2DBE60))
+    }
+    androidx.compose.foundation.Canvas(modifier.fillMaxSize()) {
+        val w = size.width; val h = size.height
+        val r = maxOf(w, h) * 0.55f
+        val spots = listOf(
+            androidx.compose.ui.geometry.Offset(w * (0.25f + 0.12f * kotlin.math.cos(drift)), h * (0.22f + 0.06f * kotlin.math.sin(drift))),
+            androidx.compose.ui.geometry.Offset(w * (0.80f + 0.10f * kotlin.math.sin(drift * 1f)), h * (0.45f + 0.08f * kotlin.math.cos(drift))),
+            androidx.compose.ui.geometry.Offset(w * (0.40f + 0.14f * kotlin.math.sin(drift + 2f)), h * (0.85f + 0.05f * kotlin.math.cos(drift + 1f)))
+        )
+        spots.forEachIndexed { i, c ->
+            val a = (if (i == 0) 0.34f else 0.24f) * (if (i == 1) (1.55f - breath) else breath)
+            drawCircle(
+                brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(colors[i].copy(alpha = a), colors[i].copy(alpha = a * 0.35f), Color.Transparent),
+                    center = c, radius = r
+                ),
+                radius = r, center = c
+            )
+        }
+    }
+}

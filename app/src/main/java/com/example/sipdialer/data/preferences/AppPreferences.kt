@@ -55,7 +55,9 @@ data class AppSettings(
     val speedDial: Map<Char, String> = emptyMap(),
     val language: AppLanguage = AppLanguage.English,
     /** Optional amarip.net balance on the keypad and in the account screen. */
-    val balanceEnabled: Boolean = false
+    val balanceEnabled: Boolean = false,
+    /** Record every call automatically once it connects. Off by default; the user turns it on in Settings › Call recording. */
+    val autoRecord: Boolean = false
 )
 
 /** App-wide, non-secret preferences, exposed as a [StateFlow] so the UI recomposes on change. */
@@ -88,7 +90,9 @@ object AppPreferences {
             language = enumOr(p.getString("language", null), AppLanguage.English),
             // Users who already saved a balance password (before this was optional) keep seeing it.
             balanceEnabled = if (p.contains("balance_enabled")) p.getBoolean("balance_enabled", false)
-                else !context.applicationContext.getSharedPreferences("balance", Context.MODE_PRIVATE).getString("website_password_enc", null).isNullOrEmpty()
+                else !context.applicationContext.getSharedPreferences("balance", Context.MODE_PRIVATE).getString("website_password_enc", null).isNullOrEmpty(),
+            // New key: the v3.0 auto-record flag (which defaulted to on) is deliberately not reused.
+            autoRecord = p.getBoolean("auto_record_v2", false)
         )
     }
 
@@ -123,6 +127,18 @@ object AppPreferences {
     fun setBalanceEnabled(b: Boolean) { edit { putBoolean("balance_enabled", b) }; _settings.value = _settings.value.copy(balanceEnabled = b) }
     /** Whether the recording notice is shown before each recording (on until the user turns it off). */
     fun setRecNoticeEnabled(on: Boolean) { edit { putBoolean("rec_notice_off", !on) }; _settings.value = _settings.value.copy(recNoticeShown = !on) }
+    fun setAutoRecord(b: Boolean) { edit { putBoolean("auto_record_v2", b) }; _settings.value = _settings.value.copy(autoRecord = b) }
+
+    // ---------------- app opens, donate reminder and the incoming-call setup shown after an update
+    fun appOpenCount(): Long = prefs?.getLong("open_count", 0L) ?: 0L
+    /** Counts one use of the app (each time it comes to the foreground) and returns the new total. */
+    fun countAppOpen(): Long { val n = appOpenCount() + 1; edit { putLong("open_count", n) }; return n }
+    fun donateShownVersion(): Int = prefs?.getInt("donate_shown_version", 0) ?: 0
+    fun markDonateShown(versionCode: Int) { edit { putInt("donate_shown_version", versionCode); putLong("donate_shown_at_open", appOpenCount()) } }
+    fun donateShownAtOpen(): Long = prefs?.getLong("donate_shown_at_open", 0L) ?: 0L
+    fun callSetupShownVersion(): Int = prefs?.getInt("call_setup_version", 0) ?: 0
+    fun markCallSetupShown(versionCode: Int) { edit { putInt("call_setup_version", versionCode) } }
+
     fun markRecNoticeShown() { edit { putBoolean("rec_notice_off", true) }; _settings.value = _settings.value.copy(recNoticeShown = true) }
 
     /** Speed dial entry for [key] ('2'..'9'); null removes it. Stored as "name|number". */
@@ -140,7 +156,7 @@ object AppPreferences {
             "theme" to s.themeMode.name, "dynamic_color" to s.dynamicColor, "keypad_tones" to s.keypadTones,
             "keypad_haptics" to s.keypadHaptics, "dtmf" to s.dtmfMethod.name, "echo_cancellation" to s.echoCancellation,
             "background_operation" to s.backgroundOperation, "accent" to s.accent.name, "app_icon" to s.appIcon.name,
-            "language" to s.language.name, "balance_enabled" to s.balanceEnabled
+            "language" to s.language.name, "balance_enabled" to s.balanceEnabled, "auto_record_v2" to s.autoRecord
         )
     }
 
@@ -157,6 +173,7 @@ object AppPreferences {
             m.optString("app_icon").takeIf { it.isNotEmpty() }?.let { putString("app_icon", it) }
             m.optString("language").takeIf { it.isNotEmpty() }?.let { putString("language", it) }
             if (m.has("balance_enabled")) putBoolean("balance_enabled", m.optBoolean("balance_enabled"))
+            if (m.has("auto_record_v2")) putBoolean("auto_record_v2", m.optBoolean("auto_record_v2"))
         }
         reload()
     }
@@ -181,7 +198,8 @@ object AppPreferences {
             appIcon = enumOr(p.getString("app_icon", null), AppIconOption.Default),
             speedDial = ('2'..'9').mapNotNull { k -> p.getString("speed_$k", null)?.let { k to it } }.toMap(),
             language = enumOr(p.getString("language", null), AppLanguage.English),
-            balanceEnabled = p.getBoolean("balance_enabled", _settings.value.balanceEnabled)
+            balanceEnabled = p.getBoolean("balance_enabled", _settings.value.balanceEnabled),
+            autoRecord = p.getBoolean("auto_record_v2", false)
         )
     }
 

@@ -53,6 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -223,16 +226,39 @@ fun LargeTitle(title: String, subtitle: String? = null, modifier: Modifier = Mod
 }
 
 @Composable
-fun TopActions(modifier: Modifier = Modifier, start: @Composable RowScope.() -> Unit = {}, end: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        start()
-        Spacer(Modifier.weight(1f))
-        end()
+fun TopActions(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    titleAlpha: Float = 0f,
+    start: @Composable RowScope.() -> Unit = {},
+    end: @Composable RowScope.() -> Unit
+) {
+    Box(modifier.fillMaxWidth().height(56.dp)) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            start()
+            Spacer(Modifier.weight(1f))
+            end()
+        }
+        if (title != null && titleAlpha > 0f) {
+            Text(
+                title, style = MaterialTheme.typography.titleMedium, color = Abs.colors.textPrimary,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 100.dp)
+                    .androidx_graphicsAlpha(titleAlpha)
+            )
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(0.6.dp)
+                    .androidx_graphicsAlpha(titleAlpha).background(Abs.colors.divider)
+            )
+        }
     }
 }
+
+private fun Modifier.androidx_graphicsAlpha(a: Float): Modifier =
+    this.then(Modifier.graphicsLayer { alpha = a; translationY = (1f - a) * 12f })
 
 @Composable
 fun IconAction(icon: ImageVector, description: String, tint: Color = Abs.colors.textPrimary, enabled: Boolean = true, onClick: () -> Unit) {
@@ -486,4 +512,34 @@ fun formatDuration(sec: Int): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
 }
 
-val ContentBottomPadding = PaddingValues(bottom = 110.dp)
+/** Height of the system navigation bar (gesture pill or buttons), which content now scrolls under. */
+val navBarInset: Dp
+    @Composable get() = androidx.compose.foundation.layout.WindowInsets.navigationBars
+        .asPaddingValues().calculateBottomPadding()
+
+/** Bottom padding for the main tabs: room for the floating tab bar plus the system navigation bar. */
+val ContentBottomPadding: PaddingValues
+    @Composable get() = PaddingValues(bottom = 110.dp + navBarInset)
+
+/** Bottom padding for pushed screens, so the last row can scroll above the system navigation bar. */
+val RouteBottomPadding: PaddingValues
+    @Composable get() = PaddingValues(bottom = 40.dp + navBarInset)
+
+/**
+ * How far a page's large title has scrolled away, 0..1. The small title in [TopActions] fades in as
+ * the large one leaves, so the page name is always visible (collapsing header).
+ */
+@Composable
+fun rememberTitleCollapse(state: androidx.compose.foundation.lazy.LazyListState, titleIndex: Int = 0): androidx.compose.runtime.State<Float> {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val range = with(density) { 64.dp.toPx() }
+    return remember(state, titleIndex) {
+        androidx.compose.runtime.derivedStateOf {
+            when {
+                state.firstVisibleItemIndex > titleIndex -> 1f
+                state.firstVisibleItemIndex < titleIndex -> 0f
+                else -> (state.firstVisibleItemScrollOffset / range).coerceIn(0f, 1f)
+            }
+        }
+    }
+}

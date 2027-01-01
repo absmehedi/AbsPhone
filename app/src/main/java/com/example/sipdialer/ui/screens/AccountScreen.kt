@@ -86,7 +86,7 @@ fun AccountScreen(ui: SipUiState, actions: AppActions, newAccount: Boolean = fal
 
     fun config() = SipAccountConfig(username.trim(), password, domain.trim(), port.toIntOrNull() ?: -1, transport)
 
-    LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item { TopActions(start = { IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { actions.back() } }, end = {}) }
         item { LargeTitle(if (newAccount) "New SIP account" else if (editId != null) "Edit SIP account" else "SIP account") }
 

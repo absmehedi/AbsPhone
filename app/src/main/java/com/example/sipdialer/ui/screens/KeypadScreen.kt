@@ -114,8 +114,13 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
 
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
+    // Last call of any kind (incoming, outgoing or missed): an empty keypad's call button fills it in.
+    val lastNumber = remember(ui.callHistory) {
+        ui.callHistory.maxByOrNull { it.timestampMs }?.let { it.number.ifBlank { it.uri } }?.takeIf { it.isNotBlank() }
+    }
     fun startCall() {
         if (number.isNotBlank()) actions.call(number)
+        else if (lastNumber != null) number = lastNumber // first tap fills, second tap calls
     }
 
     Column(
@@ -170,7 +175,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             // Keypad height scales with the screen; on tall phones keys are capped for good proportions.
             val keypadHeight = (maxHeight * 0.54f).coerceAtMost(80.dp * 4)
-            Column(Modifier.fillMaxSize().padding(bottom = 92.dp)) {
+            Column(Modifier.fillMaxSize().padding(bottom = 92.dp + com.example.sipdialer.ui.components.navBarInset)) {
                 // ---------------- number display
                 Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp), contentAlignment = Alignment.BottomCenter) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.animateContentSize()) {
@@ -256,7 +261,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                 ) {
                     Box(Modifier.weight(1f))
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        CallFab(enabled = number.isNotBlank()) { startCall() }
+                        CallFab(enabled = number.isNotBlank() || lastNumber != null) { startCall() }
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         androidx.compose.animation.AnimatedVisibility(number.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {

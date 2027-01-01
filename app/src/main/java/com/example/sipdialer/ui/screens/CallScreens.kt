@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PersonAddAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonChecked
@@ -116,6 +117,7 @@ fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Un
     val name = if (ui.inConference) "Conference" else name0
     var showKeypad by remember { mutableStateOf(false) }
     var showAudio by remember { mutableStateOf(false) }
+    var showMore by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     // A choice is offered when a headset is connected, or Bluetooth access is still missing.
     val hasChoice = ui.audioRoutes.any { it.route == AudioRoute.Bluetooth || it.route == AudioRoute.Wired } ||
@@ -141,6 +143,8 @@ fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Un
     val connected = ui.callState == CallUiState.Connected || ui.callState == CallUiState.OnHold
 
     Box(Modifier.fillMaxSize().background(CallBg).clickable(enabled = false) {}) {
+        // Slow glowing light behind the call: breathes while ringing, calmer once connected.
+        com.example.sipdialer.ui.components.CallGlow(calm = connected)
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -235,27 +239,15 @@ fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Un
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            ControlButton(Icons.Rounded.PersonAddAlt, "Add call", false, enabled = connected && !twoCalls) {
-                                gated { addCallDialog = true }
-                            }
                             ControlButton(if (ui.isOnHold) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (ui.isOnHold) "Resume" else "Hold", ui.isOnHold, enabled = connected && !ui.inConference) {
                                 SipManager.toggleHold()
                             }
-                            // Manual recording only; the REC badge above shows while it runs.
+                            // The REC badge above shows while it runs (manual or auto record).
                             ControlButton(Icons.Rounded.RadioButtonChecked, if (ui.isRecording) "Stop REC" else "REC", ui.isRecording, activeColor = Color(0xFFFF5A52), enabled = connected && !twoCalls) {
                                 gated { if (!ui.isRecording && !settings.recNoticeShown) recNotice = true else SipManager.toggleRecording() }
                             }
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            ControlButton(Icons.Rounded.PhoneForwarded, "Transfer", false, enabled = connected && !ui.inConference) {
-                                gated { if (twoCalls) attendedConfirm = true else transferDialog = true }
-                            }
-                            ControlButton(Icons.Rounded.CallMerge, "Merge", ui.inConference, enabled = connected && twoCalls && !ui.inConference) {
-                                gated { SipManager.mergeCalls() }
-                            }
-                            ControlButton(Icons.Rounded.SwapCalls, "Swap", false, enabled = connected && twoCalls && !ui.inConference) {
-                                SipManager.swapCalls()
-                            }
+                            // Less used actions live under More: Add call, Transfer, Merge, Swap.
+                            ControlButton(Icons.Rounded.MoreHoriz, "More", showMore || twoCalls) { showMore = true }
                         }
                     }
                 }
@@ -276,6 +268,53 @@ fun ActiveCallScreen(ui: SipUiState, settings: AppSettings, onMinimize: () -> Un
             }
             Spacer(Modifier.height(28.dp))
         }
+
+        // ---------------- More panel (slides up over the controls)
+        AnimatedVisibility(
+            visible = showMore,
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(160))
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color(0x66000000))
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { showMore = false }
+            )
+        }
+        AnimatedVisibility(
+            visible = showMore,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.slideInVertically(com.example.sipdialer.ui.components.Motion.pageSpring()) { it } + fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically(tween(220)) { it } + fadeOut()
+        ) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                    .background(Color(0xFF232735)).navigationBarsPadding()
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
+                    .padding(top = 12.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(Modifier.size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(50)).background(Color(0x44FFFFFF)))
+                Spacer(Modifier.height(20.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    ControlButton(Icons.Rounded.PersonAddAlt, "Add call", false, enabled = connected && !twoCalls) {
+                        showMore = false; gated { addCallDialog = true }
+                    }
+                    ControlButton(Icons.Rounded.PhoneForwarded, "Transfer", false, enabled = connected && !ui.inConference) {
+                        showMore = false; gated { if (twoCalls) attendedConfirm = true else transferDialog = true }
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    ControlButton(Icons.Rounded.CallMerge, "Merge", ui.inConference, enabled = connected && twoCalls && !ui.inConference) {
+                        showMore = false; gated { SipManager.mergeCalls() }
+                    }
+                    ControlButton(Icons.Rounded.SwapCalls, "Swap", false, enabled = connected && twoCalls && !ui.inConference) {
+                        showMore = false; SipManager.swapCalls()
+                    }
+                }
+            }
+        }
+        if (showMore) androidx.activity.compose.BackHandler { showMore = false }
 
         if (addCallDialog) {
             InputDialog("Add call", "Call", onConfirm = { n, _ -> SipManager.addCall(n) }) { addCallDialog = false }
@@ -453,6 +492,7 @@ fun IncomingCallScreen(ui: SipUiState) {
     val ring by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600)), label = "ring")
 
     Box(Modifier.fillMaxSize().background(CallBg).clickable(enabled = false) {}) {
+        com.example.sipdialer.ui.components.CallGlow(calm = false)
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally

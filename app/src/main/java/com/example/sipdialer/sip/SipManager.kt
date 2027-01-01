@@ -850,7 +850,7 @@ object SipManager {
     /** Seconds since the call was answered (0 before it connects). */
     fun currentCallDuration(): Int = activeCall?.duration ?: 0
 
-    /** Manual recording only. The call screen always shows a REC badge while it runs. */
+    /** Manual recording (REC button). Auto record may already have started it. The call screen always shows a REC badge while it runs. */
     fun toggleRecording() {
         val call = activeCall ?: return
         if (_state.value.inConference || otherCall != null) { postMessage("Recording works on a single call"); return }
@@ -959,7 +959,15 @@ object SipManager {
             Call.State.StreamsRunning -> if (call === activeCall) {
                 setCallState(CallUiState.Connected)
                 if (!routeApplied) applyInitialRoute()
-                // Recording is manual only: nothing starts here.
+                // Auto record (Settings › Call recording, off by default): starts once per call, when the
+                // audio first flows. Stopping it by hand, or hold/resume, never restarts it.
+                if (com.example.sipdialer.data.preferences.AppPreferences.settings.value.autoRecord &&
+                    !recordingHandled && !call.isRecording && otherCall == null && !_state.value.inConference
+                ) {
+                    recordingHandled = true
+                    val ok = runCatching { call.startRecording() }.isSuccess && call.isRecording
+                    if (!ok) postMessage("Could not start auto recording")
+                }
                 _state.update { it.copy(isRecording = call.isRecording) }
             }
             Call.State.Pausing, Call.State.Paused, Call.State.PausedByRemote -> if (call === activeCall) setCallState(CallUiState.OnHold, onHold = st != Call.State.PausedByRemote)

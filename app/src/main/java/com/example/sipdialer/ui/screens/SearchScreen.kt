@@ -120,7 +120,7 @@ fun SearchScreen(ui: SipUiState, actions: AppActions, active: Boolean) {
                         contactHits.forEachIndexed { i, ct ->
                             val qd = PhoneNumbers.digits(q)
                             val matchedNumber = ct.numbers.firstOrNull { qd.length >= 2 && PhoneNumbers.digits(it).contains(qd) }
-                            ContactRow(ct, actions, subtitle = matchedNumber ?: ct.primaryNumber)
+                            ContactRow(ct, actions, subtitle = matchedNumber ?: ct.primaryNumber, highlight = q)
                             if (i < contactHits.lastIndex) InsetDivider(start = 78.dp)
                         }
                     }
@@ -141,10 +141,10 @@ fun SearchScreen(ui: SipUiState, actions: AppActions, active: Boolean) {
                                 Avatar(title, ct?.photoUri, 46.dp)
                                 Spacer(Modifier.width(14.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(highlightMatch(title, q, c.accent), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         DirectionIcon(h, 14); Spacer(Modifier.width(4.dp))
-                                        Text("${h.number} · ${dayLabel(h.timestampMs)}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
+                                        Text(highlightMatch("${h.number} · ${dayLabel(h.timestampMs)}", q, c.accent), style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
                                     }
                                 }
                                 Icon(Icons.Rounded.Call, "Call", tint = c.call, modifier = Modifier.size(22.dp).clickable { haptics(Haptic.Confirm); actions.call(h.number) })

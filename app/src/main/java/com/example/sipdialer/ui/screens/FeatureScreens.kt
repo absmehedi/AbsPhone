@@ -132,7 +132,7 @@ fun CallBlockingScreen(actions: AppActions) {
     val st by CallBlocker.state.collectAsStateWithLifecycle()
     var addNumber by remember { mutableStateOf(false) }
     var addPrefix by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item { backTop(actions)() }
         item { LargeTitle("Call blocking", "Blocked calls are rejected before your phone rings") }
         item { SectionLabel("Spam filter") }
@@ -196,7 +196,7 @@ fun SpeedDialScreen(settings: AppSettings, actions: AppActions) {
     var editing by remember { mutableStateOf<Char?>(null) }
     val contacts by ContactsRepository.contacts.collectAsState()
     val favourites = remember(contacts, settings.favorites) { contacts.filter { it.key in settings.favorites } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item { backTop(actions)() }
         item { LargeTitle("Speed dial", "Touch and hold 2–9 on the keypad to call") }
         item {
@@ -276,7 +276,7 @@ fun DiagnosticsScreen(ui: SipUiState, actions: AppActions) {
         appendLine("Linphone SDK: ${SipManager.linphoneVersion()}")
         appendLine("Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item { backTop(actions)() }
         item { LargeTitle("Diagnostics", "Registration, network quality and SIP errors") }
         item { SectionLabel("Registration") }
@@ -365,7 +365,7 @@ fun BackupScreen(actions: AppActions) {
                 .onFailure { actions.showMessage(it.message?.takeIf { m -> m.contains("Abs Phone") } ?: "Couldn't read this backup file") }
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item { backTop(actions)() }
         item { LargeTitle("Backup & restore", "SIP accounts, contacts and settings in one file") }
         item { SectionLabel("Backup") }

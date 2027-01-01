@@ -128,7 +128,7 @@ fun RecordingsScreen(ui: SipUiState, actions: AppActions) {
     }
     DisposableEffect(Unit) { onDispose { stop() } }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
         item { TopActions(start = { IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { actions.back() } }, end = {}) }
         item {
             val total = ui.recordings.sumOf { it.sizeBytes }
@@ -136,13 +136,13 @@ fun RecordingsScreen(ui: SipUiState, actions: AppActions) {
         }
         item {
             Text(
-                "Recording is manual: tap REC on the call screen. A REC indicator shows while a call is recorded. Recording laws vary, so let the other person know when required.",
+                "Tap REC on the call screen, or turn on Auto record in Settings › Call recording. A REC indicator shows while a call is recorded. Recording laws vary, so let the other person know when required.",
                 style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
                 modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 16.dp)
             )
         }
         if (ui.recordings.isEmpty()) {
-            item { EmptyState(Icons.Rounded.LibraryMusic, "No recordings yet", "Tap REC during a call. Recordings are saved privately on this phone and appear here.") }
+            item { EmptyState(Icons.Rounded.LibraryMusic, "No recordings yet", "Tap REC during a call, or turn on Auto record. Recordings are saved privately on this phone and appear here.") }
         } else {
             item {
                 GroupCard {

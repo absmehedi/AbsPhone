@@ -45,6 +45,9 @@ object I18n {
     /** Texts with a changing part (a count, a version, a name). */
     private val patterns: List<Pair<Regex, (MatchResult) -> String>> = listOf(
         Regex("^Exported (\\d+) calls$") to { m -> "${m.groupValues[1]}টি কল এক্সপোর্ট হয়েছে" },
+        Regex("^(\\d+) of (\\d+) ready$") to { m -> "${m.groupValues[2]}টির মধ্যে ${m.groupValues[1]}টি প্রস্তুত" },
+        Regex("^Auto record on · (\\d+) saved$") to { m -> "অটো রেকর্ড চালু · ${m.groupValues[1]}টি সেভ করা" },
+        Regex("^Manual · (\\d+) saved$") to { m -> "ম্যানুয়াল · ${m.groupValues[1]}টি সেভ করা" },
         Regex("^(\\d+) saved$") to { m -> "${m.groupValues[1]}টি সেভ করা" },
         Regex("^(.+) used$") to { m -> "${m.groupValues[1]} ব্যবহৃত" },
         Regex("^private app storage$") to { _ -> "অ্যাপের নিজস্ব স্টোরেজ" },

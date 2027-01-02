@@ -158,6 +158,9 @@ object SipManager {
                     registrationMessage = if (ui == RegistrationUiState.Failed) friendlyError(message) else ""
                 )
             }
+            // A call tapped while the account was (re)connecting goes out as soon as it is registered,
+            // or at once if registration failed (the call then shows the server's real answer).
+            if (pendingDial != null && (ui == RegistrationUiState.Registered || ui == RegistrationUiState.Failed)) firePendingDial()
         }
 
         override fun onCallStateChanged(core: Core, call: Call, state: Call.State?, message: String) {
@@ -559,6 +562,9 @@ object SipManager {
         if (pausedForBackground) {
             pausedForBackground = false
             reconnect()
+        } else {
+            // A registration that expired while the app was away is renewed now, before the first call.
+            runCatching { core?.ensureRegistered() }
         }
         appContext?.let { SipCallService.syncWithSettings(it) }
     }
@@ -627,23 +633,87 @@ object SipManager {
             postMessage("SIP engine is not started")
             return
         }
-        if (activeCall != null) return
+        if (activeCall != null || pendingDial != null) return
         val uri = buildTargetUri(rawTarget)
         if (uri == null) {
             postMessage("Enter a number or SIP address, and set up your account first")
             return
         }
-        if (_state.value.registration != RegistrationUiState.Registered && !rawTarget.contains('@')) {
-            postMessage("Not registered – the call may fail")
+        retryUsed = false
+        userHungUp = false
+        val account = c.defaultAccount
+        // v3.4.2 fix: the first call after the app was idle often failed because it left before the
+        // account had re-registered (stale NAT binding / expired registration). Now the call screen
+        // opens at once and the INVITE waits (up to 6 s) for the registration to come back.
+        if (!rawTarget.contains('@') && _state.value.registration != RegistrationUiState.Registered &&
+            account != null
+        ) {
+            pendingDial = rawTarget
+            if (account.params.isRegisterEnabled) runCatching { c.refreshRegisters() } else reconnect()
+            showPendingCall(rawTarget)
+            mainHandler.removeCallbacks(pendingDialTimeout)
+            mainHandler.postDelayed(pendingDialTimeout, 6000)
+            return
         }
+        placeCall(rawTarget)
+    }
+
+    private var pendingDial: String? = null
+    private var retryUsed = false
+    private var userHungUp = false
+    private var reachedRemote = false
+    private var callStartedAt = 0L
+    private var lastTarget: String? = null
+    /** A failed first attempt that is being retried: its late End/Released events are ignored. */
+    private var abandonedCall: Call? = null
+    private val pendingDialTimeout = Runnable { firePendingDial() }
+
+    private fun firePendingDial() {
+        val t = pendingDial ?: return
+        pendingDial = null
+        mainHandler.removeCallbacks(pendingDialTimeout)
+        if (userHungUp) return
+        placeCall(t)
+    }
+
+    /** Shows the outgoing call screen while the INVITE waits for registration. */
+    private fun showPendingCall(target: String) {
+        appContext?.let { SipCallService.ensureRunning(it) }
+        _state.update {
+            it.copy(
+                callState = CallUiState.Outgoing, remoteParty = target, remoteNumber = target,
+                isIncoming = false, isMuted = false, isSpeakerOn = false, isOnHold = false, isRecording = false,
+                otherParty = "", otherNumber = "", otherState = null, inConference = false
+            )
+        }
+    }
+
+    private fun cancelPendingDial() {
+        pendingDial = null
+        mainHandler.removeCallbacks(pendingDialTimeout)
+        _state.update { it.copy(callState = CallUiState.Idle, remoteParty = "", remoteNumber = "") }
+        refreshCallHistory()
+        appContext?.let { SipCallService.onCallFinished(it) }
+        if (!appVisible && !AppPreferences.settings.value.backgroundOperation) pauseForBackground()
+    }
+
+    private fun placeCall(rawTarget: String) {
+        val c = core ?: return
+        if (activeCall != null) return
+        val uri = buildTargetUri(rawTarget) ?: run { cancelPendingDial(); return }
+        lastTarget = rawTarget
+        reachedRemote = false
+        callStartedAt = System.currentTimeMillis()
         val address = Factory.instance().createAddress(uri)
         if (address == null) {
             postMessage("Invalid address: $rawTarget")
+            cancelPendingDial()
             return
         }
         val params = c.createCallParams(null)
         if (params == null) {
             postMessage("Could not create call")
+            cancelPendingDial()
             return
         }
         val path = newRecordingPath(address.username ?: rawTarget)
@@ -652,6 +722,7 @@ object SipManager {
         val call = c.inviteAddressWithParams(address, params)
         if (call == null) {
             postMessage("Call failed to start")
+            cancelPendingDial()
             return
         }
         beginCall(call, incoming = false)
@@ -670,8 +741,11 @@ object SipManager {
 
     /** Hangs up an active call or declines an incoming one. */
     fun hangUp() {
+        userHungUp = true
+        if (pendingDial != null && activeCall == null) { cancelPendingDial(); return }
         val call = activeCall
         if (call == null) {
+            if (abandonedCall != null) { abandonedCall = null; cancelPendingDial() }
             core?.terminateAllCalls()
             return
         }
@@ -922,6 +996,14 @@ object SipManager {
     }
 
     private fun handleCallState(core: Core, call: Call, st: Call.State) {
+        if (call === abandonedCall) {
+            if (st == Call.State.Released) abandonedCall = null
+            return
+        }
+        if (call === activeCall && st in setOf(
+                Call.State.OutgoingRinging, Call.State.OutgoingEarlyMedia, Call.State.Connected, Call.State.StreamsRunning
+            )
+        ) reachedRemote = true
         if (st != Call.State.IncomingReceived && st != Call.State.IncomingEarlyMedia && call === activeCall) stopCustomRing()
         // ---- the second (background) call
         if (call === otherCall) {
@@ -974,6 +1056,7 @@ object SipManager {
             Call.State.Resuming -> if (call === activeCall) setCallState(CallUiState.Connected)
             Call.State.End, Call.State.Error, Call.State.Released -> {
                 if (call === activeCall) {
+                    if (shouldRetry(call)) { retryCall(core, call); return }
                     rememberCallError(call)
                     val other = otherCall
                     if (other != null) promoteOtherCall(other) else finishCall(call)
@@ -981,6 +1064,36 @@ object SipManager {
             }
             else -> Unit
         }
+    }
+
+    /**
+     * An outgoing call that died before the far end ever answered, because the request got no
+     * answer (timeout, transport error, 408/503), is retried once on a fresh registration. This is
+     * the "first call doesn't go through, the second one does" case.
+     */
+    private fun shouldRetry(call: Call): Boolean {
+        if (retryUsed || userHungUp || reachedRemote || otherCall != null) return false
+        if (call.dir != Call.Dir.Outgoing || lastTarget == null) return false
+        if (System.currentTimeMillis() - callStartedAt > 35_000) return false
+        val ei = runCatching { call.errorInfo }.getOrNull() ?: return false
+        val code = ei.protocolCode
+        val reason = ei.reason
+        return code == 408 || code == 503 || (code == 0 && reason in setOf(
+            Reason.IOError, Reason.NoResponse, Reason.ServerTimeout, Reason.Unknown
+        ))
+    }
+
+    private fun retryCall(core: Core, failed: Call) {
+        retryUsed = true
+        abandonedCall = failed
+        activeCall = null
+        stopQualityUpdates()
+        val target = lastTarget ?: return
+        pendingDial = target
+        runCatching { core.refreshRegisters() }
+        mainHandler.removeCallbacks(pendingDialTimeout)
+        // Registration OK fires it sooner; otherwise go after 2.5 s.
+        mainHandler.postDelayed(pendingDialTimeout, 2500)
     }
 
     private fun rememberCallError(call: Call) {

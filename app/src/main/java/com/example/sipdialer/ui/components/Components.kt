@@ -46,6 +46,11 @@ import androidx.compose.material3.MaterialTheme
 import com.example.sipdialer.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -215,9 +220,14 @@ fun BalanceChip(state: com.example.sipdialer.balance.BalanceUiState, modifier: M
 
 /** One UI style large title that sits low on the screen, for comfortable one-handed reach. */
 @Composable
-fun LargeTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+fun LargeTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier, collapsing: Boolean = false) {
     Column(modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 14.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge, color = Abs.colors.textPrimary)
+        // collapsing = the page's TopActions draws this title itself and moves it into the bar on scroll;
+        // the list only keeps its space.
+        Text(
+            title, style = MaterialTheme.typography.headlineLarge,
+            color = if (collapsing) Color.Transparent else Abs.colors.textPrimary, maxLines = 1
+        )
         if (subtitle != null) {
             Spacer(Modifier.height(4.dp))
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Abs.colors.textSecondary)
@@ -233,7 +243,7 @@ fun TopActions(
     start: @Composable RowScope.() -> Unit = {},
     end: @Composable RowScope.() -> Unit
 ) {
-    Box(modifier.fillMaxWidth().height(56.dp)) {
+    Box(modifier.zIndex(1f).fillMaxWidth().height(56.dp)) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -242,20 +252,46 @@ fun TopActions(
             Spacer(Modifier.weight(1f))
             end()
         }
-        if (title != null && titleAlpha > 0f) {
-            Text(
-                title, style = MaterialTheme.typography.titleMedium, color = Abs.colors.textPrimary,
-                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 100.dp)
-                    .androidx_graphicsAlpha(titleAlpha)
-            )
+        if (title != null) {
+            // v3.4.3 One UI-style title: the big page title itself travels up with the list, shrinks
+            // and settles in the centre of this bar; scrolling back to the very top grows it back.
+            // titleAlpha is the scroll progress (0 = big title in the list, 1 = small title in the bar).
+            val p = titleAlpha.coerceIn(0f, 1f)
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            var textW by remember { mutableStateOf(0) }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val barW = with(density) { maxWidth.toPx() }
+                val expX = with(density) { 24.dp.toPx() }
+                val expY = with(density) { TITLE_EXPANDED_TOP.toPx() }
+                val colScale = 17f / 34f
+                val lineH = with(density) { 40.sp.toPx() }
+                val colY = (with(density) { 56.dp.toPx() } - lineH * colScale) / 2f
+                val colX = (barW - textW * colScale) / 2f
+                Text(
+                    title, style = MaterialTheme.typography.headlineLarge, color = Abs.colors.textPrimary,
+                    maxLines = 1, softWrap = false,
+                    modifier = Modifier.align(Alignment.TopStart)
+                        .wrapContentSize(align = Alignment.TopStart, unbounded = true)
+                        .onSizeChanged { textW = it.width }
+                        .graphicsLayer {
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                            val sc = 1f + (colScale - 1f) * p
+                            scaleX = sc; scaleY = sc
+                            translationX = expX + (colX - expX) * p
+                            translationY = expY + (colY - expY) * p
+                        }
+                )
+            }
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(0.6.dp)
-                    .androidx_graphicsAlpha(titleAlpha).background(Abs.colors.divider)
+                    .graphicsLayer { alpha = ((p - 0.7f) / 0.3f).coerceIn(0f, 1f) }.background(Abs.colors.divider)
             )
         }
     }
 }
+
+/** Top of the big title (bar height + LargeTitle's top padding); the collapse distance follows from it. */
+val TITLE_EXPANDED_TOP = 84.dp
 
 private fun Modifier.androidx_graphicsAlpha(a: Float): Modifier =
     this.then(Modifier.graphicsLayer { alpha = a; translationY = (1f - a) * 12f })
@@ -532,7 +568,8 @@ val RouteBottomPadding: PaddingValues
 @Composable
 fun rememberTitleCollapse(state: androidx.compose.foundation.lazy.LazyListState, titleIndex: Int = 0): androidx.compose.runtime.State<Float> {
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val range = with(density) { 64.dp.toPx() }
+    // The title moves 1:1 with the finger: from 84 dp down to the middle of the 56 dp bar.
+    val range = with(density) { (TITLE_EXPANDED_TOP - 18.dp).toPx() }
     return remember(state, titleIndex) {
         androidx.compose.runtime.derivedStateOf {
             when {

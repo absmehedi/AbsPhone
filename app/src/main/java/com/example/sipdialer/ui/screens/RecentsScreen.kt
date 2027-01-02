@@ -56,6 +56,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import com.example.sipdialer.data.contacts.Contact
 import com.example.sipdialer.data.contacts.ContactsRepository
 import com.example.sipdialer.sip.CallHistoryItem
@@ -156,31 +160,72 @@ fun RecentsScreen(ui: SipUiState, actions: AppActions) {
         }
         // Grouping by day is done once per list change, not on every recomposition.
         val groups = remember(list) { list.groupBy { dayLabel(it.timestampMs) } }
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = ContentBottomPadding) {
-            item { LargeTitle("Recents") }
+        // v3.4.2: swipe left / right anywhere on the list to move between All, Missed, Incoming and Outgoing.
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val swipe = remember { androidx.compose.animation.core.Animatable(0f) }
+        val haptics = rememberHaptics()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val threshold = with(density) { 72.dp.toPx() }
+        val swipeMod = Modifier.pointerInput(selecting) {
+            if (selecting) return@pointerInput
+            var total = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { total = 0f },
+                onDragCancel = { scope.launch { swipe.animateTo(0f, androidx.compose.animation.core.spring()) } },
+                onDragEnd = {
+                    val next = when {
+                        total < -threshold && filter < 3 -> filter + 1
+                        total > threshold && filter > 0 -> filter - 1
+                        else -> filter
+                    }
+                    scope.launch {
+                        if (next != filter) {
+                            val dir = if (next > filter) -1f else 1f
+                            haptics(Haptic.Tap)
+                            filter = next
+                            // New tab's cards slide in from the side the finger came from.
+                            swipe.snapTo(-dir * size.width * 0.35f)
+                        }
+                        swipe.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 420f))
+                    }
+                }
+            ) { change, dx ->
+                change.consume()
+                total += dx
+                // Follows the finger with resistance at the first and last tab.
+                val edge = (total > 0 && filter == 0) || (total < 0 && filter == 3)
+                scope.launch { swipe.snapTo(total * if (edge) 0.15f else 0.45f) }
+            }
+        }
+        val slide = Modifier.graphicsLayer {
+            translationX = swipe.value
+            alpha = 1f - (kotlin.math.abs(swipe.value) / (size.width.coerceAtLeast(1f))).coerceIn(0f, 0.6f)
+        }
+        LazyColumn(Modifier.fillMaxSize().then(swipeMod), state = listState, contentPadding = ContentBottomPadding) {
+            item { LargeTitle("Recents", collapsing = true) }
             item {
                 FilterChips(listOf("All", "Missed", "Incoming", "Outgoing"), filter, { filter = it; selected.clear() })
                 Spacer(Modifier.height(10.dp))
             }
             if (list.isEmpty()) {
                 item {
-                    EmptyState(
+                    Box(slide) { EmptyState(
                         Icons.Rounded.History,
                         if (ui.callHistory.isEmpty()) "No recent calls" else "Nothing here",
                         if (ui.callHistory.isEmpty()) "Calls you make and receive will appear here." else "No calls match this filter."
-                    )
+                    ) }
                 }
             } else {
                 groups.forEach { (day, items) ->
                     item(key = "h_$day") {
                         Text(
                             day, style = MaterialTheme.typography.labelMedium, color = c.textSecondary,
-                            modifier = Modifier.animateItem().padding(start = 30.dp, top = 14.dp, bottom = 8.dp)
+                            modifier = Modifier.animateItem().then(slide).padding(start = 30.dp, top = 14.dp, bottom = 8.dp)
                         )
                     }
                     item(key = "g_$day") {
                         // Cards slide and fade when calls are deleted or a filter changes.
-                        GroupCard(Modifier.animateItem()) {
+                        GroupCard(Modifier.animateItem().then(slide)) {
                             items.forEachIndexed { i, item ->
                                 val contact = names[item.id]
                                 RecentRow(

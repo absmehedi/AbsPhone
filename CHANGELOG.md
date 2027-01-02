@@ -2,6 +2,33 @@
 
 All notable changes to AbsPhone.
 
+## [3.4.3] — 2027-01-02
+
+### Incoming calls on a locked phone
+- **Full-screen calls are much more reliable.** A ringing call now opens its own lock-screen call screen and wakes the display, even on phones that ignored it before.
+- **New checks in incoming call setup:** "Call pop-up" (makes sure the incoming-call notification still pops up and rings) and, on Xiaomi, Vivo and Oppo, a shortcut to "Show on lock screen" and "Pop-up windows in background".
+
+### Fixed
+- **The first call now goes through.** If the account was still reconnecting after the app was idle, the call waits a moment for it instead of failing; a call that gets no answer from the server is retried once automatically.
+
+### Keypad
+- **Edit the number anywhere.** The number now has a cursor: tap to move it, type or delete in the middle, and long-press to select, copy or paste.
+
+### Recents
+- **Swipe to switch tabs.** Swipe left or right on the list to move between All, Missed, Incoming and Outgoing.
+
+### Contacts
+- **Animated A–Z bar.** Slide along the letters: the bar lights up, the current letter grows, and a big bubble shows the letter beside your finger so it is never hidden.
+
+### Design
+- **Titles that really collapse.** The big title of Contacts, Recents and Settings moves up with the list and shrinks into the top bar, then grows back when you scroll to the top.
+- **Pop animations.** Pages and the call screen grow out of the button you tap and shrink back into it when closed.
+
+### Donate reminder
+- Now shown once every 45 app opens, and no longer after every update.
+
+> This update is required.
+
 ## [3.4.1] — 2027-01-01
 
 ### Call screen

@@ -96,9 +96,50 @@ object IncomingCallSetup {
     fun fullScreenOk(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 34 || ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
+    const val INCOMING_CHANNEL = "sip_incoming_calls_v2"
+
+    /** The incoming-call channel still pops up (a user or OEM may have lowered it to silent). */
+    fun callAlertOk(ctx: Context): Boolean {
+        val ch = ctx.getSystemService(NotificationManager::class.java)?.getNotificationChannel(INCOMING_CHANNEL) ?: return true
+        return ch.importance >= NotificationManager.IMPORTANCE_HIGH
+    }
+
+    fun openCallChannel(ctx: Context) {
+        val i = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, INCOMING_CHANNEL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { ctx.startActivity(i) }
+    }
+
     /** True when every item Android reports on is already allowed (autostart can't be read, so it's not counted). */
     fun allOk(ctx: Context, settings: AppSettings): Boolean =
-        notificationsOk(ctx) && batteryOk(ctx) && backgroundDataOk(ctx) && fullScreenOk(ctx) && settings.backgroundOperation
+        notificationsOk(ctx) && batteryOk(ctx) && backgroundDataOk(ctx) && fullScreenOk(ctx) && callAlertOk(ctx) &&
+            settings.backgroundOperation
+
+    /**
+     * Xiaomi (MIUI/HyperOS), Vivo and Oppo keep their own "Show on lock screen" and
+     * "Display pop-up windows while running in the background" switches; without them the
+     * full-screen call never appears on a locked phone. Android can't report them, so the row
+     * only opens the right page.
+     */
+    fun lockScreenPermissionIntent(ctx: Context): Intent? {
+        val pm = ctx.packageManager
+        val candidates = listOf(
+            Intent("miui.intent.action.APP_PERM_EDITOR")
+                .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+                .putExtra("extra_pkgname", ctx.packageName),
+            Intent("miui.intent.action.APP_PERM_EDITOR")
+                .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.AppPermissionsEditorActivity")
+                .putExtra("extra_pkgname", ctx.packageName),
+            Intent().setClassName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.SoftPermissionDetailActivity")
+                .putExtra("packagename", ctx.packageName),
+            Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.permission.floatwindow.FloatWindowListActivity"),
+            Intent().setClassName("com.oplus.safecenter", "com.oplus.safecenter.permission.floatwindow.FloatWindowListActivity")
+        )
+        return candidates.map { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            .firstOrNull { runCatching { pm.resolveActivity(it, 0) != null }.getOrDefault(false) }
+    }
 
     /** Phone makers with their own autostart / background-launch screen, and where it lives. */
     private val autostartComponents = listOf(
@@ -155,10 +196,13 @@ fun IncomingCallSetupScreen(settings: AppSettings, actions: AppActions?, onDone:
     val battery = remember(tick) { IncomingCallSetup.batteryOk(ctx) }
     val data = remember(tick) { IncomingCallSetup.backgroundDataOk(ctx) }
     val full = remember(tick) { IncomingCallSetup.fullScreenOk(ctx) }
+    val alert = remember(tick) { IncomingCallSetup.callAlertOk(ctx) }
     val bg = settings.backgroundOperation
     val autostart = remember { IncomingCallSetup.autostartIntent(ctx) }
-    val done = listOf(notif, battery, data, full, bg).count { it }
-    val total = 5
+    val lockPerm = remember { IncomingCallSetup.lockScreenPermissionIntent(ctx) }
+    var lockTapped by remember { mutableStateOf(false) }
+    val done = listOf(notif, battery, data, full, alert, bg).count { it }
+    val total = 6
 
     Column(
         Modifier.fillMaxSize().background(c.background)
@@ -208,6 +252,21 @@ fun IncomingCallSetupScreen(settings: AppSettings, actions: AppActions?, onDone:
                     InsetDivider(70.dp)
                     SetupRow(Icons.Rounded.NotificationsActive, "Full-screen calls", "Calls show over the lock screen", full) {
                         openFullScreenSettings(ctx)
+                    }
+                    InsetDivider(70.dp)
+                    SetupRow(Icons.Rounded.NotificationsActive, "Call pop-up", "Incoming calls pop up and ring, not silent", alert) {
+                        IncomingCallSetup.openCallChannel(ctx)
+                    }
+                    if (lockPerm != null) {
+                        InsetDivider(70.dp)
+                        SetupRow(
+                            Icons.Rounded.PhoneInTalk, "Show on lock screen",
+                            "Allow \"Show on lock screen\" and \"Pop-up windows in background\"",
+                            ok = lockTapped, actionLabel = if (lockTapped) "Open" else "Allow", showCheck = false
+                        ) {
+                            lockTapped = true
+                            runCatching { ctx.startActivity(lockPerm) }
+                        }
                     }
                     InsetDivider(70.dp)
                     SetupRow(Icons.Rounded.CloudSync, "Stay connected", "Keeps a silent connection for incoming calls", bg) {
@@ -274,12 +333,12 @@ private fun SetupRow(
     }
 }
 
-/** The donate reminder: on the first open after an update, then once every 1,000 opens. */
+/** The donate reminder: once every 45 app opens (v3.4.3; no longer on every update). */
 object DonateReminder {
-    const val EVERY_OPENS = 1000L
+    const val EVERY_OPENS = 45L
 
+    @Suppress("UNUSED_PARAMETER")
     fun shouldShow(versionCode: Int): Boolean {
-        if (AppPreferences.donateShownVersion() < versionCode) return true
         val opens = AppPreferences.appOpenCount()
         return opens - AppPreferences.donateShownAtOpen() >= EVERY_OPENS
     }

@@ -12,6 +12,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.animateDp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -105,6 +111,17 @@ sealed interface Route {
     data object CallSetup : Route
 }
 
+/**
+ * v3.4.2 "pop" motion: where the finger last touched the screen, as a fraction of its size.
+ * New pages and the call screen grow out of this point (the Settings button, the call button)
+ * and shrink back into it, like modern iOS / One UI menus.
+ */
+object TapOrigin {
+    var x = 0.5f
+    var y = 0.5f
+    fun now() = androidx.compose.ui.graphics.TransformOrigin(x, y)
+}
+
 /** UI state that outlives a single screen: whether the call screen is minimised to the mini bar. */
 object AppNav {
     var callMinimized by mutableStateOf(false)
@@ -155,6 +172,8 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
     val settings by AppPreferences.settings.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(MainTab.Keypad) }
     val stack = remember { mutableStateListOf<Route>() }
+    // Where each pushed page grew from, so Back shrinks it into the same spot.
+    val origins = remember { mutableStateListOf<androidx.compose.ui.graphics.TransformOrigin>() }
     val snackbar = remember { SnackbarHostState() }
     var pendingMessage by remember { mutableStateOf<String?>(null) }
 
@@ -162,9 +181,14 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
         AppActions(
             ctx,
             navigate = { r ->
-                if (stack.lastOrNull() != r) stack.add(r)
+                if (stack.lastOrNull() != r) { origins.add(TapOrigin.now()); stack.add(r) }
             },
-            back = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) },
+            back = {
+                if (stack.isNotEmpty()) {
+                    stack.removeAt(stack.lastIndex)
+                    if (origins.isNotEmpty()) origins.removeAt(origins.lastIndex)
+                }
+            },
             showMessage = { pendingMessage = it }
         )
     }
@@ -215,7 +239,24 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
     // Back on the call screen keeps the call and returns to the app (mini bar), instead of leaving the app.
     BackHandler(enabled = showCallScreen && !incoming) { AppNav.callMinimized = true }
 
-    Box(Modifier.fillMaxSize().background(Abs.colors.background)) {
+    var rootSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize(1, 1)) }
+    Box(
+        Modifier.fillMaxSize().background(Abs.colors.background)
+            .onSizeChanged { rootSize = it }
+            // Watches every touch (never consumes it) to remember where a page should pop from.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        val ch = e.changes.firstOrNull() ?: continue
+                        if (ch.pressed && !ch.previousPressed) {
+                            TapOrigin.x = (ch.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                            TapOrigin.y = (ch.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        }
+                    }
+                }
+            }
+    ) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             // ---------------- in-call mini bar (only while a call continues outside the call screen)
             AnimatedVisibility(
@@ -259,23 +300,35 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
 
                 // ---------------- pushed screens
                 // Forward slides in from the right; back slides the page out to the right.
+                // Forward: the page pops out of the button that opened it (scale + fade, soft spring,
+                // rounded corners that square off). Back: it shrinks back into that button.
                 AnimatedContent(
-                    targetState = stack.size to stack.lastOrNull(),
+                    targetState = PageState(stack.size, stack.lastOrNull(), origins.lastOrNull() ?: TapOrigin.now()),
                     transitionSpec = {
-                        val forward = targetState.first > initialState.first
-                        if (forward) {
-                            (slideInHorizontally(Motion.pageSpring()) { it / 3 } + fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(260)) { -it / 10 } + fadeOut(tween(180)))
+                        val forward = targetState.depth > initialState.depth
+                        (if (forward) {
+                            (scaleIn(PopMotion.popSpring(), initialScale = 0.12f, transformOrigin = targetState.origin) +
+                                fadeIn(tween(160))) togetherWith
+                                (scaleOut(tween(320), targetScale = 0.94f) + fadeOut(tween(260, delayMillis = 60)))
                         } else {
-                            (slideInHorizontally(tween(260)) { -it / 10 } + fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(Motion.pageSpring()) { it / 3 } + fadeOut(tween(200)))
-                        }
+                            (scaleIn(tween(300), initialScale = 0.94f) + fadeIn(tween(220))) togetherWith
+                                (scaleOut(PopMotion.closeSpring(), targetScale = 0.12f, transformOrigin = initialState.origin) +
+                                    fadeOut(tween(200, delayMillis = 60)))
+                        }).apply { targetContentZIndex = if (forward) 1f else -1f }
                     },
-                    contentKey = { it.second },
+                    contentKey = { it.route },
                     label = "routes"
-                ) { (_, route) ->
+                ) { ps ->
+                    val route = ps.route
                     if (route != null) {
-                        Box(Modifier.fillMaxSize().background(Abs.colors.background)) {
+                        val corner by transition.animateDp(label = "popCorner") {
+                            if (it == androidx.compose.animation.EnterExitState.Visible) 0.dp else 36.dp
+                        }
+                        Box(
+                            Modifier.fillMaxSize()
+                                .clip(RoundedCornerShape(corner))
+                                .background(Abs.colors.background)
+                        ) {
                             when (route) {
                                 Route.Settings -> SettingsScreen(ui, settings, actions)
                                 Route.Account -> AccountScreen(ui, actions)
@@ -322,10 +375,19 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
         }
 
         // ---------------- call screens
+        // The call screen pops out of the call button (or the mini bar) and, when the call ends,
+        // shrinks back into the same spot. A ringing call grows from the middle of the screen.
+        var callOrigin by remember { mutableStateOf(androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f)) }
+        LaunchedEffect(showCallScreen) {
+            if (showCallScreen) callOrigin = if (incoming) androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.45f) else TapOrigin.now()
+        }
+        val callEnterOrigin = if (incoming) androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.45f) else TapOrigin.now()
+        // Minimised: shrinks up into the mini bar. Ended: back into the button it came from.
+        val callExitOrigin = if (inCall) androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.03f) else callOrigin
         AnimatedVisibility(
             visible = showCallScreen,
-            enter = fadeIn(tween(220)) + scaleIn(tween(300), initialScale = 0.96f),
-            exit = fadeOut(tween(220)) + slideOutVertically(tween(260)) { it / 6 }
+            enter = fadeIn(tween(160)) + scaleIn(PopMotion.popSpring(), initialScale = 0.1f, transformOrigin = callEnterOrigin),
+            exit = fadeOut(tween(240, delayMillis = 60)) + scaleOut(PopMotion.closeSpring(), targetScale = 0.1f, transformOrigin = callExitOrigin)
         ) {
             if (ui.callState == CallUiState.Incoming) IncomingCallScreen(ui)
             else ActiveCallScreen(
@@ -346,4 +408,18 @@ fun AbsPhoneApp(hasContactsPermission: Boolean, onRequestContactsPermission: () 
             ) { Text(data.visuals.message) }
         }
     }
+}
+
+
+/** What the page area shows: stack depth, the top page, and the point it popped from. */
+private data class PageState(
+    val depth: Int,
+    val route: Route?,
+    val origin: androidx.compose.ui.graphics.TransformOrigin
+)
+
+/** Springs for the pop motion: a quick grow that settles softly, and a slightly faster close. */
+object PopMotion {
+    fun <T> popSpring() = androidx.compose.animation.core.spring<T>(dampingRatio = 0.82f, stiffness = 340f)
+    fun <T> closeSpring() = androidx.compose.animation.core.spring<T>(dampingRatio = 1f, stiffness = 480f)
 }

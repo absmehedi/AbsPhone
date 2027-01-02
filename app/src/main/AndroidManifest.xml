@@ -37,6 +37,17 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- v3.4.2: ringing call over the lock screen (opened by the full-screen intent). -->
+        <activity
+            android:name=".IncomingCallActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.absphone.app.incoming"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.AbsPhone" />
+
         <!-- Launcher entries: exactly one is enabled (app icon choice, see AppIconManager). -->
         <activity-alias
             android:name=".LauncherDefault"

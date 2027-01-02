@@ -60,6 +60,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,14 +101,35 @@ private fun numberFontSize(len: Int) = when {
     else -> 19.sp
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
     val haptics = rememberHaptics()
     val balance by BalanceManager.state.collectAsStateWithLifecycle()
     // Coming back to the home (keypad) tab refreshes the balance if it is not fresh.
     LaunchedEffect(Unit) { BalanceManager.refreshIfStale() }
-    var number by rememberSaveable { mutableStateOf("") }
+    // v3.4.2: the number is an editable field with a cursor; keys insert at the cursor and
+    // backspace deletes before it. Tap to move the cursor, long-press to select / copy / paste.
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    val number = field.text
+    fun setNumber(t: String) { field = TextFieldValue(t, TextRange(t.length)) }
+    fun insert(t: String) {
+        val sel = field.selection
+        val start = minOf(sel.start, sel.end).coerceIn(0, field.text.length)
+        val end = maxOf(sel.start, sel.end).coerceIn(0, field.text.length)
+        val nt = field.text.substring(0, start) + t + field.text.substring(end)
+        field = TextFieldValue(nt, TextRange(start + t.length))
+    }
+    fun backspace() {
+        val sel = field.selection
+        val start = minOf(sel.start, sel.end).coerceIn(0, field.text.length)
+        val end = maxOf(sel.start, sel.end).coerceIn(0, field.text.length)
+        if (start != end) {
+            field = TextFieldValue(field.text.substring(0, start) + field.text.substring(end), TextRange(start))
+        } else if (start > 0) {
+            field = TextFieldValue(field.text.substring(0, start - 1) + field.text.substring(start), TextRange(start - 1))
+        }
+    }
     var menu by remember { mutableStateOf(false) }
     var numberMenu by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
@@ -120,24 +146,22 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
     }
     fun startCall() {
         if (number.isNotBlank()) actions.call(number)
-        else if (lastNumber != null) number = lastNumber // first tap fills, second tap calls
+        else if (lastNumber != null) setNumber(lastNumber) // first tap fills, second tap calls
     }
 
     Column(
         Modifier
             .fillMaxSize()
-            .focusRequester(focus)
-            .focusable()
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when {
-                    e.key == Key.Backspace || e.key == Key.Delete -> { number = number.dropLast(1); true }
+                    e.key == Key.Backspace -> { backspace(); true }
                     e.key == Key.Enter || e.key == Key.NumPadEnter || e.key == Key.Call -> { startCall(); true }
-                    e.isCtrlPressed && e.key == Key.V -> { actions.paste()?.let { number = it }; true }
+                    e.isCtrlPressed && e.key == Key.V -> { actions.paste()?.let { insert(it) }; true }
                     e.isCtrlPressed && e.key == Key.C -> { if (number.isNotEmpty()) actions.copy(number); true }
                     else -> {
                         val ch = e.utf16CodePoint.toChar()
-                        if (e.utf16CodePoint > 0 && isDialChar(ch)) { number += ch; true } else false
+                        if (e.utf16CodePoint > 0 && isDialChar(ch) && !e.isCtrlPressed) { insert(ch.toString()); true } else false
                     }
                 }
             }
@@ -159,7 +183,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                 Box {
                     IconAction(Icons.Rounded.MoreVert, "More") { menu = true }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(20.dp), containerColor = c.surface) {
-                        DropdownMenuItem(text = { Text("Paste") }, onClick = { menu = false; actions.paste()?.let { number = it } })
+                        DropdownMenuItem(text = { Text("Paste") }, onClick = { menu = false; actions.paste()?.let { insert(it) } })
                         DropdownMenuItem(text = { Text("Enter SIP address") }, onClick = { menu = false; editing = true })
                         DropdownMenuItem(text = { Text("Recordings") }, onClick = { menu = false; actions.navigate(Route.Recordings) })
                         DropdownMenuItem(text = { Text("SIP account") }, onClick = { menu = false; actions.navigate(Route.Account) })
@@ -180,26 +204,38 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                 Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp), contentAlignment = Alignment.BottomCenter) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.animateContentSize()) {
                         Box {
-                            Text(
-                                text = number.ifEmpty { "Enter number" },
-                                color = if (number.isEmpty()) c.textSecondary.copy(alpha = 0.55f) else c.textPrimary,
-                                fontSize = if (number.isEmpty()) 26.sp else numberFontSize(number.length),
+                            val numStyle = androidx.compose.ui.text.TextStyle(
+                                color = c.textPrimary,
+                                fontSize = numberFontSize(number.length),
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {},
-                                        onLongClick = { numberMenu = true }
-                                    )
+                                textAlign = TextAlign.Center
                             )
-                            DropdownMenu(expanded = numberMenu, onDismissRequest = { numberMenu = false }, shape = RoundedCornerShape(20.dp), containerColor = c.surface) {
-                                if (number.isNotEmpty()) DropdownMenuItem(text = { Text("Copy") }, onClick = { numberMenu = false; actions.copy(number) })
-                                DropdownMenuItem(text = { Text("Paste") }, onClick = { numberMenu = false; actions.paste()?.let { number = it } })
-                                DropdownMenuItem(text = { Text("Edit") }, onClick = { numberMenu = false; editing = true })
-                                if (number.isNotEmpty()) DropdownMenuItem(text = { Text("Clear") }, onClick = { numberMenu = false; number = "" })
+                            // The phone keyboard never opens: the dial pad is the keyboard. The field still
+                            // shows a cursor and the system copy / paste / select handles.
+                            InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
+                                BasicTextField(
+                                    value = field,
+                                    onValueChange = { v ->
+                                        // Pasting or the selection menu: keep only characters a number or SIP address can hold.
+                                        val clean = v.text.filter { isDialChar(it) || it == ' ' }
+                                        field = if (clean == v.text) v else TextFieldValue(clean, TextRange(clean.length))
+                                    },
+                                    textStyle = numStyle,
+                                    maxLines = 2,
+                                    cursorBrush = androidx.compose.ui.graphics.SolidColor(c.accent),
+                                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                                    decorationBox = { inner ->
+                                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                            if (number.isEmpty()) Text(
+                                                "Enter number",
+                                                color = c.textSecondary.copy(alpha = 0.55f), fontSize = 26.sp,
+                                                fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
+                                                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                                            )
+                                            inner()
+                                        }
+                                    }
+                                )
                             }
                         }
                         AnimatedVisibility(number.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -207,7 +243,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                                 if (match != null) {
                                     Row(
                                         Modifier.clip(RoundedCornerShape(50)).background(c.backgroundSecondary)
-                                            .clickable { haptics(Haptic.Tap); number = match.primaryNumber }
+                                            .clickable { haptics(Haptic.Tap); setNumber(match.primaryNumber) }
                                             .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -239,7 +275,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     modifier = Modifier.fillMaxWidth().height(keypadHeight).padding(horizontal = 26.dp),
                     tones = settings.keypadTones,
                     haptics = settings.keypadHaptics,
-                    onLongPressZero = { number += "+" },
+                    onLongPressZero = { insert("+") },
                     // Speed dial: touch and hold 2–9 on an empty number field.
                     onLongPressDigit = { d ->
                         if (d in '2'..'9' && number.isEmpty()) {
@@ -249,7 +285,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                             true
                         } else false
                     }
-                ) { number += it }
+                ) { insert(it.toString()) }
 
                 Spacer(Modifier.height(14.dp))
 
@@ -267,7 +303,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                         androidx.compose.animation.AnimatedVisibility(number.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
                             Box(
                                 Modifier.size(56.dp).clip(CircleShape)
-                                    .pressable(pressedScale = 0.88f, onLongClick = { number = "" }) { number = number.dropLast(1) },
+                                    .pressable(pressedScale = 0.88f, onLongClick = { setNumber("") }) { backspace() },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.AutoMirrored.Rounded.Backspace, "Delete (hold to clear)", tint = c.textSecondary, modifier = Modifier.size(26.dp))
@@ -292,7 +328,7 @@ fun KeypadScreen(ui: SipUiState, settings: AppSettings, actions: AppActions) {
                     shape = RoundedCornerShape(16.dp)
                 )
             },
-            confirmButton = { TextButton(onClick = { number = text.trim(); editing = false }) { Text("Done") } },
+            confirmButton = { TextButton(onClick = { setNumber(text.trim()); editing = false }) { Text("Done") } },
             dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } },
             containerColor = c.surface,
             shape = RoundedCornerShape(28.dp)

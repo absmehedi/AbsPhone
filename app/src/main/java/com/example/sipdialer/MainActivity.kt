@@ -117,6 +117,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        SipManager.state.value.callState.let { st ->
+            if (st != CallUiState.Idle) setLockScreenFlags(showWhenLocked = true, turnScreenOn = st == CallUiState.Incoming)
+        }
         handleCallIntent(intent)
     }
 
@@ -174,6 +177,10 @@ class MainActivity : ComponentActivity() {
      * only while a call is ringing or active. With no call the app behaves like any other app.
      */
     private fun observeCallStateForLockScreen() {
+        // Applied at once too, so a call screen opened from the lock screen is never hidden behind it.
+        SipManager.state.value.callState.let { st ->
+            setLockScreenFlags(showWhenLocked = st != CallUiState.Idle, turnScreenOn = st == CallUiState.Incoming)
+        }
         lifecycleScope.launch {
             SipManager.state.map { it.callState }.distinctUntilChanged().collect { st ->
                 val inCall = st != CallUiState.Idle

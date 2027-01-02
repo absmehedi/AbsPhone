@@ -70,8 +70,11 @@ class SipCallService : Service() {
     private fun createChannels() {
         val nm = getSystemService(NotificationManager::class.java)
         // Incoming calls: high importance (heads-up / full screen). The SIP engine rings, so no channel sound.
+        // v3.4.2: fresh channel id, so a channel lowered on an older version (no pop-up, no full screen) is replaced.
+        runCatching { nm.deleteNotificationChannel("sip_incoming_calls") }
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
+                setBypassDnd(false)
                 description = "Incoming SIP calls"
                 setSound(null, null)
                 enableVibration(true)
@@ -167,12 +170,37 @@ class SipCallService : Service() {
         }
         promote(m)
         if (m.callState == CallUiState.Incoming) {
+            wakeScreen()
             // Separate alerting notification: updates to the ongoing one would be silent.
             safeNotify(nm, INCOMING_NOTIF_ID, buildIncoming(m), fallback = { buildIncoming(m, callStyle = false) })
         } else {
             nm.cancel(INCOMING_NOTIF_ID)
+            releaseWake()
         }
         safeNotify(nm, NOTIF_ID, buildMain(m), fallback = { buildMain(m, callStyle = false) })
+    }
+
+    private var wakeLock: android.os.PowerManager.WakeLock? = null
+
+    /**
+     * Turns the display on for a ringing call. Some OEM skins only launch the full-screen
+     * intent if the screen is already on, so the screen is woken just before it is posted.
+     */
+    @Suppress("DEPRECATION")
+    private fun wakeScreen() {
+        if (wakeLock?.isHeld == true) return
+        runCatching {
+            val pm = getSystemService(android.os.PowerManager::class.java)
+            wakeLock = pm.newWakeLock(
+                android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "AbsPhone:incoming"
+            ).apply { setReferenceCounted(false); acquire(45_000L) }
+        }
+    }
+
+    private fun releaseWake() {
+        runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
+        wakeLock = null
     }
 
     private fun safeNotify(nm: NotificationManager, id: Int, n: Notification, fallback: () -> Notification) {
@@ -193,6 +221,7 @@ class SipCallService : Service() {
     }
 
     override fun onDestroy() {
+        releaseWake()
         isRunning = false
         proximity?.setActive(false)
         proximity = null
@@ -289,6 +318,13 @@ class SipCallService : Service() {
         val answer = activityIntent(MainActivity.ACTION_ANSWER, 2)
         val decline = serviceIntent(ACTION_DECLINE, 1)
         val fullScreen = canUseFullScreen()
+        // The full-screen intent opens the lock-screen incoming activity (v3.4.2).
+        val ringScreen = PendingIntent.getActivity(
+            this, 7,
+            Intent(this, com.example.sipdialer.IncomingCallActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
         val b = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(com.example.sipdialer.R.drawable.ic_stat_phone)
             .setContentIntent(open)
@@ -299,7 +335,7 @@ class SipCallService : Service() {
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-        if (fullScreen) b.setFullScreenIntent(open, true)
+        if (fullScreen) b.setFullScreenIntent(ringScreen, true)
         // CallStyle on a non-foreground notification needs a full-screen intent.
         if (callStyle && fullScreen && Build.VERSION.SDK_INT >= 31) {
             b.setStyle(NotificationCompat.CallStyle.forIncomingCall(person(m.remote), decline, answer))
@@ -314,7 +350,7 @@ class SipCallService : Service() {
 
     companion object {
         private const val TAG = "SipCallService"
-        private const val CHANNEL_ID = "sip_incoming_calls"
+        private const val CHANNEL_ID = "sip_incoming_calls_v2"
         private const val ONGOING_CHANNEL_ID = "sip_ongoing"
         private const val BACKGROUND_CHANNEL_ID = "sip_background"
         private const val NOTIF_ID = 4201

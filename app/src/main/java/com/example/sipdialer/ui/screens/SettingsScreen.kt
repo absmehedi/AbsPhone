@@ -148,7 +148,7 @@ fun SettingsPage(
             start = { IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { actions.back() } }, end = {}
         )
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = com.example.sipdialer.ui.components.RouteBottomPadding) {
-            item { LargeTitle(title, subtitle) }
+            item { LargeTitle(title, subtitle, collapsing = true) }
             content()
             item { Spacer(Modifier.height(12.dp)) }
         }

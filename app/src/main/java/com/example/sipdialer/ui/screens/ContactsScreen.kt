@@ -52,6 +52,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.sp
 import com.example.sipdialer.data.contacts.Contact
 import com.example.sipdialer.data.contacts.ContactsRepository
@@ -97,7 +104,7 @@ fun ContactsScreen(hasPermission: Boolean, onRequest: () -> Unit, settings: AppS
             IconAction(Icons.Rounded.Settings, "Settings") { actions.navigate(Route.Settings) }
         })
         if (!hasPermission) {
-            LargeTitle("Contacts")
+            LargeTitle("Contacts", collapsing = true)
             EmptyState(
                 Icons.Rounded.ContactPhone, "Allow access to contacts",
                 "Abs Phone shows your phone's contacts so you can call them over SIP. Nothing leaves your device.",
@@ -124,7 +131,7 @@ fun ContactsScreen(hasPermission: Boolean, onRequest: () -> Unit, settings: AppS
 
         Box(Modifier.fillMaxSize()) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = ContentBottomPadding) {
-                item { LargeTitle("Contacts", if (loaded) "${contacts.size} contacts with phone numbers" else null) }
+                item { LargeTitle("Contacts", if (loaded) "${contacts.size} contacts with phone numbers" else null, collapsing = true) }
                 item { SearchPill(query, { query = it }, "Search contacts") }
                 if (favorites.isNotEmpty()) {
                     item { Header("Favourites") }
@@ -160,25 +167,111 @@ fun ContactsScreen(hasPermission: Boolean, onRequest: () -> Unit, settings: AppS
                 }
             }
 
-            // ---------------- fast scroll rail
+            // ---------------- fast scroll rail (v3.4.3)
+            // Touch and slide: the rail lights up, the letter under the finger grows, and a big
+            // bubble shows that letter to the LEFT of the finger so it's never hidden under it.
             if (groups.size > 3 && query.isBlank()) {
                 val letters = letterIndex.keys.toList()
+                val haptics = rememberHaptics()
                 var railHeight by remember { mutableIntStateOf(1) }
-                fun jump(y: Float) {
-                    val idx = ((y / railHeight) * letters.size).toInt().coerceIn(0, letters.lastIndex)
-                    letterIndex[letters[idx]]?.let { scope.launch { listState.scrollToItem(it) } }
+                var dragging by remember { mutableStateOf(false) }
+                var touchY by remember { mutableFloatStateOf(0f) }
+                var picked by remember { mutableStateOf<Char?>(null) }
+                // The section at the top of the list, highlighted on the rail while scrolling normally.
+                val visibleLetter by remember(letterIndex) {
+                    androidx.compose.runtime.derivedStateOf {
+                        val first = listState.firstVisibleItemIndex
+                        letterIndex.entries.lastOrNull { it.value <= first }?.key
+                    }
                 }
-                Column(
-                    Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, bottom = 90.dp).width(22.dp)
-                        .onSizeChanged { railHeight = it.height.coerceAtLeast(1) }
-                        .pointerInput(letters) {
-                            detectVerticalDragGestures { change, _ -> jump(change.position.y) }
+                val active = if (dragging) picked else visibleLetter
+                fun pick(y: Float) {
+                    touchY = y.coerceIn(0f, railHeight.toFloat())
+                    val idx = ((touchY / railHeight) * letters.size).toInt().coerceIn(0, letters.lastIndex)
+                    val l = letters[idx]
+                    if (l != picked) {
+                        picked = l
+                        haptics(Haptic.Selection)
+                        letterIndex[l]?.let { scope.launch { listState.scrollToItem(it) } }
+                    }
+                }
+                val railBg by androidx.compose.animation.animateColorAsState(
+                    if (dragging) c.backgroundSecondary else androidx.compose.ui.graphics.Color.Transparent, label = "railBg"
+                )
+                Box(Modifier.align(Alignment.CenterEnd).padding(bottom = 90.dp)) {
+                    Column(
+                        Modifier.padding(end = 2.dp).width(24.dp)
+                            .clip(RoundedCornerShape(50)).background(railBg)
+                            .padding(vertical = 6.dp)
+                            .onSizeChanged { railHeight = it.height.coerceAtLeast(1) }
+                            .pointerInput(letters) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown()
+                                    down.consume()
+                                    dragging = true
+                                    picked = null
+                                    pick(down.position.y)
+                                    while (true) {
+                                        val ev = awaitPointerEvent()
+                                        val ch = ev.changes.firstOrNull() ?: break
+                                        if (!ch.pressed) break
+                                        ch.consume()
+                                        pick(ch.position.y)
+                                    }
+                                    dragging = false
+                                }
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        letters.forEach { l ->
+                            val on = l == active
+                            val scale by animateFloatAsState(
+                                if (on && dragging) 1.55f else if (on) 1.2f else 1f,
+                                androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f), label = "rail_$l"
+                            )
+                            Text(
+                                l.toString(), fontSize = 10.sp,
+                                color = if (on) c.accent else c.textSecondary,
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(vertical = 1.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+                            )
                         }
-                        .pointerInput(letters) { detectTapGestures { jump(it.y) } },
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    letters.forEach {
-                        Text(it.toString(), fontSize = 10.sp, color = c.textSecondary, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 1.dp))
+                    }
+                }
+                // The letter bubble, beside the finger.
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                var boxH by remember { mutableIntStateOf(1) }
+                Box(Modifier.fillMaxSize().onSizeChanged { boxH = it.height }) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = dragging && picked != null,
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 64.dp, bottom = 90.dp)
+                            .graphicsLayer {
+                                // Follow the finger up and down along the rail.
+                                translationY = touchY - railHeight / 2f
+                            },
+                        enter = androidx.compose.animation.scaleIn(
+                            androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f),
+                            initialScale = 0.3f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0.5f)
+                        ) + androidx.compose.animation.fadeIn(),
+                        exit = androidx.compose.animation.scaleOut(targetScale = 0.3f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0.5f)) +
+                            androidx.compose.animation.fadeOut()
+                    ) {
+                        Box(
+                            Modifier.size(68.dp).shadow(10.dp, CircleShape).clip(CircleShape).background(c.accent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.animation.AnimatedContent(
+                                targetState = picked,
+                                transitionSpec = {
+                                    (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)) +
+                                        androidx.compose.animation.scaleIn(initialScale = 0.6f)) togetherWith
+                                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90))
+                                },
+                                label = "bubbleLetter"
+                            ) { l ->
+                                Text(l?.toString() ?: "", color = androidx.compose.ui.graphics.Color.White, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
             }

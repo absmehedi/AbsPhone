@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 10,
-  "latestVersionName": "3.4.1",
-  "minVersionCode": 10,
+  "latestVersionCode": 12,
+  "latestVersionName": "3.4.3",
+  "minVersionCode": 12,
   "apkUrl": "https://github.com/absmehedi/AbsPhone/raw/main/AbsPhone.apk",
-  "changelog": "Full-screen design with a transparent navigation bar, page titles that stay visible while you scroll, a tidy Settings with Donate on top, auto call recording (off by default), a More button on the call screen, one-tap redial of your last call, a soft glowing call background, and a setup screen so incoming calls ring reliably."
+  "changelog": "Titles now shrink smoothly into the top bar as you scroll, an animated A–Z bar with a big letter bubble in Contacts, swipe left or right in Recents to switch tabs, edit the dialled number anywhere with a cursor, pages and the call screen pop open from the button you tap, a fix for the first call not going through, and much more reliable full-screen incoming calls on a locked phone."
 }

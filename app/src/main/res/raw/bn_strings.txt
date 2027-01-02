@@ -484,3 +484,7 @@ Enjoying Abs Phone?	Abs Phone ভালো লাগছে?
 Abs Phone is free for everyone, with no ads. If it helps you, a small donation keeps it going. Thank you!	Abs Phone সবার জন্য ফ্রি, কোনো বিজ্ঞাপন নেই। আপনার কাজে লাগলে ছোট একটি ডোনেশন এটাকে চালিয়ে রাখতে সাহায্য করে। ধন্যবাদ!
 Tap REC on the call screen, or turn on Auto record in Settings › Call recording. A REC indicator shows while a call is recorded. Recording laws vary, so let the other person know when required.	কল স্ক্রিনে REC চাপুন, অথবা সেটিংস › কল রেকর্ডিং থেকে অটো রেকর্ড চালু করুন। কল রেকর্ড হওয়ার সময় REC চিহ্ন দেখায়। রেকর্ডিংয়ের আইন দেশভেদে আলাদা, তাই প্রয়োজনে অন্যজনকে জানান।
 Tap REC during a call, or turn on Auto record. Recordings are saved privately on this phone and appear here.	কলের সময় REC চাপুন, অথবা অটো রেকর্ড চালু করুন। রেকর্ডিং এই ফোনেই গোপনে সেভ হয় এবং এখানে দেখায়।
+Call pop-up	কল পপ-আপ
+Incoming calls pop up and ring, not silent	ইনকামিং কল পপ-আপ হয়ে বাজবে, নীরবে নয়
+Show on lock screen	লক স্ক্রিনে দেখান
+Allow "Show on lock screen" and "Pop-up windows in background"	"লক স্ক্রিনে দেখান" এবং "ব্যাকগ্রাউন্ডে পপ-আপ উইন্ডো" চালু করুন
